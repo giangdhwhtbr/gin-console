@@ -1,10 +1,10 @@
 # TC-UI-223: Tab in the URL
 
-- **REQ:** REQ-UI-119@fcb75f6f
+- **REQ:** REQ-UI-119@967c0e63
 - **Priority:** medium
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-23T10-34-33
-- **Checked:** 7b61ff49
+- **Run:** qa/evidence/2026-11-28T11-56-59
+- **Checked:** b2af22b4
 
 **Preconditions:**
 - Project `example` has epic `ex-e12` with lanes be, fe, infra and qa

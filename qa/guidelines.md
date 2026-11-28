@@ -39,7 +39,7 @@ The specs under `qa/e2e/auth/` need a second console with auth on. Never stop th
 Case types other than e2e whose tests `gin-qa tests` plans and runs (`/gin-qa:tests`). One `### <type>` per type; `Tests:` globs are relative to the repository root, never absolute or containing `..`; `{junit}` is the JUnit XML file the command writes, `{files}` (optional) the test files of the cases run.
 
 ### api
-- Tests: `backend/tests/test_*_api.py`
+- Tests: `backend/tests/test_*_api.py`, `backend/tests/test_cost_*.py`, `backend/tests/test_config.py`
 - Run: `uv run --project backend pytest {files} --junitxml={junit}`
 
 ## Manual runs
