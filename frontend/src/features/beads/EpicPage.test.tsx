@@ -7,6 +7,7 @@ import { BeadDetailPage } from "./BeadDetailPage";
 import { epicPath } from "./EpicPage";
 import { parseFilters } from "./filters";
 import { E12, e12 } from "./laneFixtures";
+import { epicCost } from "@/features/cost/fixtures";
 
 const detail = (b: BeadSummary, over: Partial<BeadDetail> = {}): BeadDetail => ({
   ...b,
@@ -32,6 +33,7 @@ function stub(list: BeadSummary[], details: Record<string, BeadDetail>, comments
       const text = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
       const url = new URL(text, "http://localhost");
       if (url.pathname === "/api/beads") return Promise.resolve(beadsStatus === 200 ? json(list) : json({ detail: "beads broke" }, beadsStatus));
+      if (url.pathname.startsWith("/api/cost/")) return Promise.resolve(json(epicCost({ epic: url.pathname.split("/").pop() ?? "" })));
       if (url.pathname === "/api/beads/milestones") return Promise.resolve(json({ milestones: [], current: null }));
       const match = /^\/api\/beads\/[^/]+\/([^/]+)(\/comments)?$/.exec(url.pathname);
       if (match !== null && match[2] !== undefined) return Promise.resolve(json(comments));
@@ -53,6 +55,8 @@ const e3Kids = [bead("ex-e3.1", { parent: "ex-e3" }), bead("ex-e3.2", { parent: 
 const stubE3 = (over: Partial<BeadDetail> = {}) =>
   stub([e3, ...e3Kids], { "ex-e3": detail(e3, over), "ex-e3.2": detail(e3Kids[1]) });
 
+const costRequests = () => vi.mocked(fetch).mock.calls.map(([input]) => (typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url)).filter((u) => u.startsWith("/api/cost/"));
+
 const open = (id: string, search = "") => {
   window.history.replaceState(null, "", `/beads/example/${id}${search}`);
   render(<BeadDetailPage project="example" id={id} />);
@@ -73,7 +77,7 @@ describe("EpicPage", () => {
     stubE12();
     open(E12);
     await screen.findByRole("tab", { name: "Lanes" });
-    expect(names()).toEqual(["Overview", "Graph", "Lanes", "Discussion (2)"]);
+    expect(names()).toEqual(["Overview", "Graph", "Lanes", "Discussion (2)", "Cost"]);
     expect(selected()).toEqual(["Overview"]);
     expect(screen.getByRole("heading", { name: "Team checkout" })).toBeInTheDocument();
     expect(screen.getByText("Why this epic")).toBeInTheDocument();
@@ -124,7 +128,7 @@ describe("EpicPage", () => {
     open("ex-e3", "?tab=lanes");
     await screen.findByRole("tab", { name: "Overview" });
     await waitFor(() => expect(screen.getByText("Why this epic")).toBeInTheDocument());
-    expect(names()).toEqual(["Overview", "Graph", "Discussion (0)"]);
+    expect(names()).toEqual(["Overview", "Graph", "Discussion (0)", "Cost"]);
     expect(selected()).toEqual(["Overview"]);
   });
 
@@ -162,8 +166,8 @@ describe("EpicPage", () => {
     expect(selected()).toEqual(["Graph"]);
     expect(new URLSearchParams(window.location.search).get("tab")).toBe("graph");
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
-    expect(selected()).toEqual(["Discussion (2)"]);
-    expect(new URLSearchParams(window.location.search).get("tab")).toBe("discussion");
+    expect(selected()).toEqual(["Cost"]);
+    expect(new URLSearchParams(window.location.search).get("tab")).toBe("cost");
     await userEvent.keyboard("{ArrowRight}");
     expect(selected()).toEqual(["Overview"]);
     expect(tabs().getByRole("tab", { name: "Overview" })).toHaveFocus();
@@ -175,6 +179,44 @@ describe("EpicPage", () => {
     expect(await screen.findByText("Text of c-1")).toBeInTheDocument();
     expect(screen.getByText("Text of c-2")).toBeInTheDocument();
     expect(selected()).toEqual(["Discussion (2)"]);
+  });
+
+  it("REQ-UI-119 Opens on Overview: no cost request while Overview is open", async () => {
+    stubE12();
+    open(E12);
+    await screen.findByRole("tab", { name: "Lanes" });
+    expect(costRequests()).toEqual([]);
+  });
+
+  it("REQ-UI-119 Cost tab: choosing Cost puts tab=cost in the URL and shows the Cost tab of REQ-COST-008", async () => {
+    stubE12();
+    open(E12);
+    await userEvent.click(await screen.findByRole("tab", { name: "Cost" }));
+    expect(window.location.search).toBe("?tab=cost");
+    expect(await screen.findByRole("table", { name: "Cost by stage" })).toBeInTheDocument();
+    expect(selected()).toEqual(["Cost"]);
+    expect(costRequests()).toEqual([`/api/cost/example/${E12}`]);
+  });
+
+  it("REQ-UI-119 REQ-COST-008 a failing cost leaves the Overview tab working", async () => {
+    stubE12();
+    const stubbed = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const text = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      return text.startsWith("/api/cost/") ? Promise.resolve(json({ error: "boom" }, 502)) : stubbed(input, init);
+    }));
+    open(E12, "?tab=cost");
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Overview" }));
+    expect(await screen.findByText("Why this epic")).toBeInTheDocument();
+  });
+
+  it("REQ-UI-119 No Lanes tab without lanes: tab=lanes opens Overview and Cost is offered", async () => {
+    stubE3();
+    open("ex-e3", "?tab=lanes");
+    await screen.findByText("Why this epic");
+    expect(names()).toEqual(["Overview", "Graph", "Discussion (0)", "Cost"]);
+    expect(selected()).toEqual(["Overview"]);
   });
 
   it("REQ-UI-119 Discussion without comments says No comments", async () => {
