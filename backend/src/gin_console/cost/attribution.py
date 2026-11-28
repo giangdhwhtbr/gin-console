@@ -61,7 +61,7 @@ def _starts(events: Sequence[Event]) -> list[tuple[str, str]]:
 
 
 def _words(args: str) -> list[str]:
-    return _WORD.findall(args)
+    return [w for w in (w.rstrip(".-_") for w in _WORD.findall(args)) if w]
 
 
 def shared_session(
@@ -86,19 +86,18 @@ def attribute_main(
             return False
         return None if shared else True
 
-    skill: str | None = None  # the skill that started the current stage
     stage, owner = "other", belongs("")
     out: list[Attributed] = []
     for event in events:
         if isinstance(event, Command | SkillUse):
             started = _skill_of(event)
             if started in STAGE_OF_SKILL or started == "clear":
-                skill, stage = started, STAGE_OF_SKILL.get(started, "other")
+                stage = STAGE_OF_SKILL.get(started, "other")
                 owner = belongs(event.args)
         else:
             given = event.attribution_skill
-            if given in STAGE_OF_SKILL and given != skill:
-                skill, stage = given, STAGE_OF_SKILL[given]
+            if given in STAGE_OF_SKILL and STAGE_OF_SKILL[given] != stage:
+                stage = STAGE_OF_SKILL[given]
                 owner = belongs("")
             out.append(Attributed(event, stage, owner))
     return out

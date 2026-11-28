@@ -220,3 +220,15 @@ def test_cost_007_subagent_rows(tmp_path: Path) -> None:
         ("gin:reviewer", "m1", 1, 6),
         ("gin:developer", "m2", 1, 2),
     ]
+
+
+# REQ-COST-005: trailing sentence punctuation does not hide the id
+def test_cost_005_trailing_punctuation_is_stripped(tmp_path: Path) -> None:
+    lines = [command("/gin:ship", "alpha-e2."), request("a")]
+    assert stages_of(run(tmp_path, *lines)) == [("ship", False)]
+
+
+# REQ-COST-004: a request of the same stage keeps the epic named at the start
+def test_cost_004_same_stage_skill_keeps_the_owner(tmp_path: Path) -> None:
+    lines = [command("/gin:review-response", "alpha-e2"), request("a", skill="gin:review")]
+    assert stages_of(run(tmp_path, *lines)) == [("review", False)]

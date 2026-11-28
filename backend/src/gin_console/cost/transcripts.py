@@ -188,7 +188,7 @@ def parse_transcript(path: Path) -> Parsed:
                     continue
                 try:
                     line = json.loads(text)
-                except ValueError:
+                except (ValueError, RecursionError):
                     problems.append(f"{path.name}:{number}: not JSON")
                     continue
                 if isinstance(line, dict):

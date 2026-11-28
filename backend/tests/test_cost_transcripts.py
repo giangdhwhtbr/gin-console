@@ -153,3 +153,10 @@ def test_cost_002_parse_cache_by_size_and_mtime(tmp_path: Path) -> None:
     os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 1_000_000))
     store.get(path)
     assert len(calls) == 3
+
+
+# REQ-COST-002: a deeply nested line is a problem, not a crash
+def test_cost_002_deeply_nested_line_is_a_problem(tmp_path: Path) -> None:
+    lines: list[dict[str, object] | str] = [request("r1"), "[" * 100000, request("r3")]
+    parsed = parse_transcript(write_session(tmp_path, "f", "s1", lines))
+    assert parsed.problems == ["s1.jsonl:2: not JSON"]
