@@ -86,6 +86,7 @@ def seed(tmp_path: Path, *ids: str) -> None:
         write_session(transcripts(tmp_path), "folder", ident, lines)
 
 
+# TC: TC-COST-001@367ae5db
 # REQ-COST-001: Two bound sessions
 def test_cost_001_two_bound_sessions(tmp_path: Path) -> None:
     seed(tmp_path, "s1", "s2")
@@ -106,6 +107,7 @@ def test_cost_001_two_bound_sessions(tmp_path: Path) -> None:
     assert fake.calls == [(tmp_path / "alpha", "alpha-e1")]
 
 
+# TC: TC-COST-002@c98e6e09
 # REQ-COST-001: No sessions key
 def test_cost_001_no_sessions_key(tmp_path: Path) -> None:
     assert parse_sessions({"stage": "plan"}) == []
@@ -130,6 +132,7 @@ def test_cost_001_sessions_in_order() -> None:
     assert parse_sessions(data) == ["b", "a"]
 
 
+# TC: TC-COST-003@8412a801
 # REQ-COST-001: Not an epic
 def test_cost_001_not_an_epic(tmp_path: Path) -> None:
     fake = FakeSessions(["s1"])
@@ -140,6 +143,7 @@ def test_cost_001_not_an_epic(tmp_path: Path) -> None:
     assert fake.calls == []
 
 
+# TC: TC-COST-004@abe811ab
 # REQ-COST-001: gin fails
 def test_cost_001_gin_fails_twice(tmp_path: Path) -> None:
     fake = FakeSessions(CostError("boom"))
@@ -164,6 +168,7 @@ def test_cost_001_collect_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     assert seen == [["gin", "state", "--workflow-id", "alpha-e1", "--format", "json"]]
 
 
+# TC: TC-COST-005@a371a466
 # REQ-COST-001: Cache and refresh
 def test_cost_001_cache_and_refresh(tmp_path: Path) -> None:
     clock = Clock()
@@ -181,6 +186,7 @@ def test_cost_001_cache_and_refresh(tmp_path: Path) -> None:
     assert len(fake.calls) == 3
 
 
+# TC: TC-COST-006@f4a2099b
 # REQ-COST-002: Only bound files
 def test_cost_002_only_bound_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     seed(tmp_path, "s1", "s2", "s3")
@@ -204,6 +210,7 @@ def test_cost_002_only_bound_files(monkeypatch: pytest.MonkeyPatch, tmp_path: Pa
     assert sorted(opened) == [folder / "s1" / "subagents" / "agent-a1.jsonl", folder / "s1.jsonl"]
 
 
+# TC: TC-COST-009@d44aa03a
 # REQ-COST-002: Unsafe id
 def test_cost_002_unsafe_id_opens_nothing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     opened: list[Path] = []
@@ -219,6 +226,7 @@ def test_cost_002_unsafe_id_opens_nothing(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert any("../../etc" in p for p in body["problems"])
 
 
+# TC: TC-COST-008@32741ed6
 # REQ-COST-002: Not on this machine
 def test_cost_002_missing_session_is_listed(tmp_path: Path) -> None:
     seed(tmp_path, "s1")
@@ -233,6 +241,7 @@ def test_cost_002_no_projects_dir(tmp_path: Path) -> None:
     assert body["sessions"] == {"bound": 2, "read": 0, "missing": ["s1", "s2"]}
 
 
+# TC: TC-COST-010@5c14a835
 # REQ-COST-002: Bad line
 def test_cost_002_bad_line_in_problems(tmp_path: Path) -> None:
     lines: list[dict[str, Any] | str] = [command("/gin:plan", "alpha-e1")]
@@ -243,6 +252,7 @@ def test_cost_002_bad_line_in_problems(tmp_path: Path) -> None:
     assert body["totals"]["main_requests"] == 6
 
 
+# TC: TC-COST-011@b23f7c00
 # REQ-COST-002: Parse cache across a refresh
 def test_cost_002_parse_cache_survives_refresh(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -262,6 +272,7 @@ def test_cost_002_parse_cache_survives_refresh(
     assert len(parsed) == 1
 
 
+# TC: TC-COST-023@24d9acbe
 # REQ-COST-007: Reopened
 def test_cost_007_reopened(tmp_path: Path) -> None:
     client = make(tmp_path, FakeSessions([]))

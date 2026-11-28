@@ -46,6 +46,7 @@ def costs(
     return figures("alpha-e1", SessionCount(bound=1, read=1, missing=[]), main, list(subs), 0, [])
 
 
+# TC: TC-COST-013@83760f8a
 # REQ-COST-004: Carried forward
 def test_cost_004_carried_forward(tmp_path: Path) -> None:
     lines = [command("/gin:discuss", "alpha-e1")]
@@ -54,6 +55,7 @@ def test_cost_004_carried_forward(tmp_path: Path) -> None:
     assert stages_of(run(tmp_path, *lines)) == [("discuss", True)] * 7
 
 
+# TC: TC-COST-014@0f7ce5e0
 # REQ-COST-004: Helper skill keeps the stage
 def test_cost_004_helper_skill_keeps_stage(tmp_path: Path) -> None:
     lines = [command("/gin:plan", "alpha-e1"), skill("gin:sdd")]
@@ -67,6 +69,7 @@ def test_cost_004_workflow_command_keeps_stage(tmp_path: Path) -> None:
     assert stages_of(run(tmp_path, *lines)) == [("plan", True)]
 
 
+# TC: TC-COST-015@a7146522
 # REQ-COST-004: Reset
 def test_cost_004_reset(tmp_path: Path) -> None:
     lines = [command("/gin:execute", "alpha-e1"), request("a"), command("/clear")]
@@ -93,6 +96,7 @@ def test_cost_004_review_response_is_review(tmp_path: Path) -> None:
     assert stages_of(run(tmp_path, *lines)) == [("review", True)]
 
 
+# TC: TC-COST-016@5bb025fb
 # REQ-COST-005: Session bound to two epics
 def test_cost_005_two_epics_in_one_session(tmp_path: Path) -> None:
     lines = [command("/gin:ship", "alpha-e1")] + [request(f"a{n}") for n in range(4)]
@@ -101,6 +105,7 @@ def test_cost_005_two_epics_in_one_session(tmp_path: Path) -> None:
     assert got == [("ship", True)] * 4 + [("discuss", False)] * 6
 
 
+# TC: TC-COST-017@da1f4ddb
 # REQ-COST-005: Track id
 def test_cost_005_track_id_belongs_to_the_epic(tmp_path: Path) -> None:
     lines = [command("/gin:discuss", "alpha-e2"), request("a"), skill("gin:execute", "alpha-e1.2")]
@@ -108,6 +113,7 @@ def test_cost_005_track_id_belongs_to_the_epic(tmp_path: Path) -> None:
     assert stages_of(run(tmp_path, *lines)) == [("discuss", False), ("execute", True)]
 
 
+# TC: TC-COST-018@574432cb
 # REQ-COST-005: Unnamed stage in a shared session
 def test_cost_005_unnamed_stage_is_unassigned(tmp_path: Path) -> None:
     lines = [request(f"a{n}", output=10) for n in range(3)]
@@ -118,6 +124,7 @@ def test_cost_005_unnamed_stage_is_unassigned(tmp_path: Path) -> None:
     assert cost.unassigned == 33 and cost.totals.main_requests == 0
 
 
+# TC: TC-COST-019@9d01e7d5
 # REQ-COST-005: Only bound epic
 def test_cost_005_only_bound_epic(tmp_path: Path) -> None:
     lines = [request("a"), request("b"), command("/gin:plan", "no bead here")]
@@ -130,6 +137,7 @@ def test_cost_005_word_match_is_exact(tmp_path: Path) -> None:
     assert stages_of(run(tmp_path, *lines)) == [("plan", False)]
 
 
+# TC: TC-COST-020@154064a1
 # REQ-COST-006: Spawned in execute
 def test_cost_006_spawned_in_execute(tmp_path: Path) -> None:
     main = run(tmp_path, command("/gin:execute", "alpha-e1"), request("a", tool_ids=["toolu_1"]))
@@ -141,6 +149,7 @@ def test_cost_006_spawned_in_execute(tmp_path: Path) -> None:
     ]
 
 
+# TC: TC-COST-021@c9484d01
 # REQ-COST-006: Nested subagent, listed before its parent
 def test_cost_006_nested_subagent(tmp_path: Path) -> None:
     main = run(tmp_path, command("/gin:plan", "alpha-e1"), request("a", tool_ids=["t1"]))
@@ -164,6 +173,7 @@ def test_cost_006_unknown_spawner(tmp_path: Path) -> None:
         assert [(a.stage, a.belongs) for _, a in got] == [("other", belongs)]
 
 
+# TC: TC-COST-022@29250c62
 # REQ-COST-007: Totals
 def test_cost_007_median_and_share(tmp_path: Path) -> None:
     lines = [command("/gin:plan", "alpha-e1")]

@@ -17,6 +17,7 @@ from gin_console.cost.transcripts import (
 )
 
 
+# TC: TC-COST-012@f1973fe8
 # REQ-COST-003: Streamed lines
 def test_cost_003_streamed_lines_are_one_request(tmp_path: Path) -> None:
     first = request("r1", input=1, output=5)
@@ -63,6 +64,7 @@ def test_cost_004_command_name_and_args(tmp_path: Path) -> None:
     assert parse_transcript(path).events == expected
 
 
+# TC: TC-COST-007@6cffe5bc
 # REQ-COST-002: Session in a worktree folder
 def test_cost_002_found_under_a_worktree_folder(tmp_path: Path) -> None:
     path = write_session(tmp_path, "-home-gin-app--planning-worktrees-x", "s2", [request("r")])

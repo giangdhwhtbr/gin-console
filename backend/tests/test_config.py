@@ -414,12 +414,14 @@ def test_config_010_unknown_key_in_gin_section_refused(tmp_path: Path) -> None:
         load_settings(write(tmp_path, "gin: {exe: /opt/gin/gin}\nprojects: []\n"))
 
 
+# TC: TC-CONFIG-018@684829ec
 # REQ-CONFIG-011 (Default)
 def test_config_011_default_projects_dir(tmp_path: Path) -> None:
     settings = load_settings(write(tmp_path, "projects: []\n"))
     assert settings.claude.projects_dir == Path.home() / ".claude" / "projects"
 
 
+# TC: TC-CONFIG-019@29a75d31
 # REQ-CONFIG-011 (Relative path)
 def test_config_011_relative_path_names_projects_dir(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match=r"claude\.projects_dir"):
