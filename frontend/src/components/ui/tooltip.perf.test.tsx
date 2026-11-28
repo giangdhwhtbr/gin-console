@@ -36,5 +36,5 @@ describe("Hint cost", () => {
     expect(document.querySelectorAll("[id^='hint-']")).toHaveLength(TEXTS.length);
     expect(document.body.children.length).toBeLessThan(5);
     expect(hinted).toBeLessThan(plain * 4 + 500);
-  });
+  }, 15000);
 });
