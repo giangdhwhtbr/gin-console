@@ -16,3 +16,4 @@ Changes are proposed in `../changes/<epic-id>-<slug>/spec-delta.md` and merged h
 - [requirements](requirements/spec.md)
 - [auth](auth/spec.md)
 - [qa](qa/spec.md)
+- [cost](cost/spec.md)

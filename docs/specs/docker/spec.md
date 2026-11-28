@@ -2,6 +2,9 @@
 
 ## Purpose
 
+## Diagrams
+- [Container mounts](diagrams/mounts-activity.md)
+
 ## Requirements
 
 ### REQ-DOCKER-001: Image contains the required tools
@@ -49,16 +52,21 @@ The container SHALL run as the host user with `HOME=/home/gin`, and the compose 
 - THEN both show the same project list
 
 ### REQ-DOCKER-004: Mount permissions
-The compose file SHALL mount project directories read-write and SHALL NOT mount `~/.claude` or `~/.codex`.
+The compose file SHALL mount project directories read-write, SHALL mount `~/.claude/projects` read-only at the same path for the cost view (REQ-COST-002), and SHALL NOT mount any other part of `~/.claude`, nor `~/.codex`.
 
 #### Scenario: Beads works
 - GIVEN a project with a `.beads` directory is mounted
 - WHEN `bd list` runs in the container against that project
 - THEN it succeeds without a lock error
 
-#### Scenario: No login directories
+#### Scenario: Transcripts read-only
 - GIVEN the container was started from the compose file
-- WHEN `test -e "$HOME/.claude"` and `test -e "$HOME/.codex"` run in the container
+- WHEN `test -d "$HOME/.claude/projects"` and `touch "$HOME/.claude/projects/x"` run in the container
+- THEN the first exits zero and the second exits non-zero
+
+#### Scenario: No login files
+- GIVEN the container was started from the compose file
+- WHEN `test -e "$HOME/.claude/.credentials.json"`, `test -e "$HOME/.claude/settings.json"` and `test -e "$HOME/.codex"` run in the container
 - THEN each exits non-zero
 
 ### REQ-DOCKER-005: Loopback-only exposure

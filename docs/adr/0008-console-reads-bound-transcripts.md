@@ -1,7 +1,7 @@
 # Console reads the transcripts of bound sessions
 
 Date: 2026-11-28
-Status: proposed
+Status: accepted
 
 ## Context
 

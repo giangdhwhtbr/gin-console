@@ -166,3 +166,16 @@ The config SHALL accept an optional top-level `gin` section whose `path` is an a
 - GIVEN `gin: {path: bin/gin}`
 - WHEN the console starts
 - THEN it exits non-zero and the message names `gin.path`
+
+### REQ-CONFIG-011: Transcript folder
+The config SHALL accept an optional top-level `claude` section whose `projects_dir` is an absolute path, `~/.claude/projects` of the console user when absent; the cost view (REQ-COST-002) SHALL read transcripts only under it. IF `claude.projects_dir` is not absolute, THEN the console SHALL exit with a non-zero status and a message naming `claude.projects_dir` (REQ-CONFIG-003); a folder that does not exist SHALL NOT stop the console.
+
+#### Scenario: Default
+- GIVEN a config without `claude`
+- WHEN the cost of an epic is requested
+- THEN transcripts are looked up under `~/.claude/projects`
+
+#### Scenario: Relative path
+- GIVEN `claude: {projects_dir: transcripts}`
+- WHEN the console starts
+- THEN it exits non-zero and the message names `claude.projects_dir`

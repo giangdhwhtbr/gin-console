@@ -2314,33 +2314,39 @@ The canvas of the Graph view (REQ-UI-106), with its nodes or lane boxes (REQ-UI-
 - THEN the canvas moves sideways and the page does not move
 
 ### REQ-UI-119: Epic page tabs
-WHEN a bead of type `epic` is shown as a page (not as the details panel of another view), the bead page SHALL keep its title, badges and facts (REQ-UI-028, REQ-UI-110) above a tab list "Overview", "Graph", "Lanes" and "Discussion (N)", SHALL show "Lanes" only while the epic has a loaded child that is not a merge gate and whose `lane` is not `null` (REQ-UI-111), SHALL keep the open tab in the URL as `tab` (`overview` when absent or unknown, or when it names "lanes" for an epic without lanes), SHALL change tab with the Left and Right arrow keys with `aria-selected` on the open tab, and SHALL show in each tab:
+WHEN a bead of type `epic` is shown as a page (not as the details panel of another view), the bead page SHALL keep its title, badges and facts (REQ-UI-028, REQ-UI-110) above a tab list "Overview", "Graph", "Lanes", "Discussion (N)" and "Cost", SHALL show "Lanes" only while the epic has a loaded child that is not a merge gate and whose `lane` is not `null` (REQ-UI-111), SHALL keep the open tab in the URL as `tab` (`overview` when absent or unknown, or when it names "lanes" for an epic without lanes), SHALL change tab with the Left and Right arrow keys with `aria-selected` on the open tab, and SHALL show in each tab:
 - Overview: the cards and sections of REQ-UI-120 and REQ-UI-121, then the description and the text sections of REQ-UI-038;
 - Graph: the Graph view of REQ-UI-106 with the epic as the scope, with the search and filters of the Beads views and the lane boxes of REQ-UI-117;
 - Lanes: the Lanes view of REQ-UI-111 to REQ-UI-114 with the epic as the scope;
-- Discussion: the comments of REQ-UI-039, or "No comments" when `comment_count` is 0.
+- Discussion: the comments of REQ-UI-039, or "No comments" when `comment_count` is 0;
+- Cost: the cost of REQ-COST-008, requested only while the tab is open.
 The epic page SHALL NOT show the discussion column of REQ-UI-068 or the tabs of REQ-UI-069, and the details panel of an epic SHALL keep its compact form with "Open page".
 Source: `assets/2026-11-21/epic-page/mockup/index.html`, `assets/2026-11-21/epic-page/shots/overview-light.png`
 
 #### Scenario: Opens on Overview
 - GIVEN epic `ex-e12` with lanes and two comments
 - WHEN `/beads/example/ex-e12` is shown
-- THEN the tabs Overview, Graph, Lanes and "Discussion (2)" are offered and Overview is open
+- THEN the tabs Overview, Graph, Lanes, "Discussion (2)" and Cost are offered, Overview is open, and no cost request was sent
 
 #### Scenario: Tab in the URL
 - GIVEN the page of `ex-e12` on Overview
 - WHEN the user chooses Graph
 - THEN the URL has `tab=graph` and the Graph view with `ex-e12` as the scope is shown with the search and filters
 
+#### Scenario: Cost tab
+- GIVEN the page of `ex-e12` on Overview
+- WHEN the user chooses Cost
+- THEN the URL has `tab=cost` and the Cost tab of REQ-COST-008 is shown
+
 #### Scenario: No Lanes tab without lanes
 - GIVEN epic `ex-e3`, whose tracks have no lane, and the URL `/beads/example/ex-e3?tab=lanes`
 - WHEN the page loads
-- THEN the tabs are Overview, Graph and Discussion, and Overview is open
+- THEN the tabs are Overview, Graph, Discussion and Cost, and Overview is open
 
 #### Scenario: Not an epic
 - GIVEN task `ex-e3.2`
 - WHEN its page is shown
-- THEN it has no Overview, Graph or Lanes tab and keeps the layout of REQ-UI-028 and REQ-UI-068
+- THEN it has no Overview, Graph, Lanes or Cost tab and keeps the layout of REQ-UI-028 and REQ-UI-068
 
 ### REQ-UI-120: Epic overview cards
 The Overview tab of an epic page SHALL show three cards side by side from 1024px and one under another below:

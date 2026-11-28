@@ -22,6 +22,7 @@ Rules of the change: the console reads only the transcripts of bound sessions an
 
 - [Epic cost activity](docs/specs/cost/diagrams/cost-activity.md) (use case: [Review epic cost](docs/specs/cost/use-cases/review-epic-cost.md)).
 - [Transcript folder](docs/specs/config/diagrams/transcript-folder-activity.md).
+- [Container mounts](docs/specs/docker/diagrams/mounts-activity.md).
 
 ## Error Handling
 

@@ -79,7 +79,7 @@ Acceptance criteria:
 |---|---|---|
 | `cost` (new) | `REQ-COST-001` to `REQ-COST-008` | `docs/specs/cost/diagrams/cost-activity.md`, `docs/specs/cost/use-cases/review-epic-cost.md` |
 | `config` | `REQ-CONFIG-011` | `docs/specs/config/diagrams/transcript-folder-activity.md` |
-| `docker` | `REQ-DOCKER-004` (modified) | |
+| `docker` | `REQ-DOCKER-004` (modified) | `docs/specs/docker/diagrams/mounts-activity.md` |
 | `ui` | `REQ-UI-119` (modified) | |
 
 ## Non-goals
