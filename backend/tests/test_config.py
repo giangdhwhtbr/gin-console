@@ -412,3 +412,22 @@ def test_config_010_relative_path_names_gin_path(tmp_path: Path) -> None:
 def test_config_010_unknown_key_in_gin_section_refused(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="gin"):
         load_settings(write(tmp_path, "gin: {exe: /opt/gin/gin}\nprojects: []\n"))
+
+
+# REQ-CONFIG-011 (Default)
+def test_config_011_default_projects_dir(tmp_path: Path) -> None:
+    settings = load_settings(write(tmp_path, "projects: []\n"))
+    assert settings.claude.projects_dir == Path.home() / ".claude" / "projects"
+
+
+# REQ-CONFIG-011 (Relative path)
+def test_config_011_relative_path_names_projects_dir(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match=r"claude\.projects_dir"):
+        load_settings(write(tmp_path, "claude: {projects_dir: transcripts}\nprojects: []\n"))
+
+
+# REQ-CONFIG-011 (a folder that does not exist loads)
+def test_config_011_missing_folder_loads(tmp_path: Path) -> None:
+    folder = tmp_path / "nowhere"
+    settings = load_settings(write(tmp_path, f"claude: {{projects_dir: {folder}}}\nprojects: []\n"))
+    assert settings.claude.projects_dir == folder

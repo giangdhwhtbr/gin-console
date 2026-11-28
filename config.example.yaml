@@ -13,6 +13,10 @@ server:
 # The gin executable to run (absolute path). Without it, `gin` is found on PATH.
 # gin:
 #   path: /opt/gin/gin
+# Where Claude Code keeps its transcripts (absolute path; default ~/.claude/projects). The cost view
+# of an epic reads only the transcripts of the sessions bound to it.
+# claude:
+#   projects_dir: ~/.claude/projects
 # Sign-in (off by default). Create users first with `python -m gin_console user add`;
 # with `enabled: true` the console refuses to start without a valid users file.
 # auth:

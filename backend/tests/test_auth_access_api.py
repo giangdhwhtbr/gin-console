@@ -72,6 +72,7 @@ PROJECT_ROUTES = [
     ),
     ("/api/qa/readiness/{project}/{milestone}", "/api/qa/readiness/b/m-1"),
     ("/api/qa/trends/{project}", "/api/qa/trends/b"),
+    ("/api/cost/{project}/{epic}", "/api/cost/b/e-1"),
 ]
 
 
@@ -122,9 +123,11 @@ def make(tmp_path: Path, bd: FakeBd | None = None) -> TestClient:
             }
         ),
         run_git=FakeGit(),
+        run_epic_sessions=lambda cwd, epic: [],
     )
     fill(tmp_path / "a")
-    fill(tmp_path / "b", bead("m-1", issue_type="milestone"))  # for the readiness route
+    # for the readiness route and the cost route
+    fill(tmp_path / "b", bead("m-1", issue_type="milestone"), bead("e-1", issue_type="epic"))
     return client
 
 

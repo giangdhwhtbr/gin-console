@@ -138,6 +138,15 @@ class GinSettings(BaseModel):
     path: AbsolutePath | None = None  # the gin executable; unset: found on PATH (REQ-CONFIG-010)
 
 
+class ClaudeSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # where Claude Code keeps its transcripts; the cost view reads only here (REQ-CONFIG-011)
+    projects_dir: AbsolutePath = Field(
+        default_factory=lambda: Path.home() / ".claude" / "projects"
+    )
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -146,6 +155,7 @@ class Settings(BaseModel):
     overview: OverviewSettings = Field(default_factory=OverviewSettings)
     projects: list[ProjectEntry] = Field(default_factory=list)
     gin: GinSettings = Field(default_factory=GinSettings)
+    claude: ClaudeSettings = Field(default_factory=ClaudeSettings)
     auth: AuthSettings = Field(default_factory=AuthSettings)
 
     @model_validator(mode="after")
