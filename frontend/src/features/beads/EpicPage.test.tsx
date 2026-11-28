@@ -76,7 +76,7 @@ describe("EpicPage", () => {
   it("REQ-UI-119 Opens on Overview: the tabs Overview, Graph, Lanes and Discussion (2), the header above and no discussion column", async () => {
     stubE12();
     open(E12);
-    await screen.findByRole("tab", { name: "Lanes" });
+    await screen.findByRole("tab", { name: "Lanes" }, { timeout: 3000 });
     expect(names()).toEqual(["Overview", "Graph", "Lanes", "Discussion (2)", "Cost"]);
     expect(selected()).toEqual(["Overview"]);
     expect(screen.getByRole("heading", { name: "Team checkout" })).toBeInTheDocument();

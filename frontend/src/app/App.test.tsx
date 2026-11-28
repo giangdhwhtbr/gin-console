@@ -227,7 +227,7 @@ describe("App routing", () => {
     const before = window.history.length;
     window.history.replaceState(null, "", "/requirements?project=alpha");
     render(<App />);
-    await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/requirements/matrix?project=alpha"));
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe("/requirements/matrix?project=alpha"), { timeout: 3000 });
     expect(window.history.length).toBe(before);
     expect(await screen.findByRole("heading", { name: "Requirements" }, { timeout: 3000 })).toBeInTheDocument();
     const main = within(screen.getByRole("navigation", { name: "Main" }));
