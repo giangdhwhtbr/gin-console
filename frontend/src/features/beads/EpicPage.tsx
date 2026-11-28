@@ -6,15 +6,16 @@ import { useLoad } from "@/features/milestones/useLoad";
 import { BeadBody } from "./BeadBody";
 import { BeadHeader } from "./BeadHeader";
 import { BeadsView } from "./BeadsView";
+import { CostTab } from "@/features/cost/CostTab";
 import { CommentList } from "./CommentList";
 import { EpicOverview } from "./EpicOverview";
 import { filtersToSearch, parseFilters, type BeadFilters } from "./filters";
 import { hasLanes } from "./lanes";
 import { useBeads } from "./useBeads";
 
-export type EpicTab = "overview" | "graph" | "lanes" | "discussion";
+export type EpicTab = "overview" | "graph" | "lanes" | "discussion" | "cost";
 
-const TABS: readonly EpicTab[] = ["overview", "graph", "lanes", "discussion"];
+const TABS: readonly EpicTab[] = ["overview", "graph", "lanes", "discussion", "cost"];
 const enc = encodeURIComponent;
 
 /** REQ-UI-119: the URL of an epic page on `tab`, with the filters of the Graph and Lanes tabs; the view, scope, milestone and project are the page's own, so they stay out. */
@@ -24,7 +25,7 @@ export function epicPath(project: string, id: string, tab: EpicTab, filters?: Be
   return `/beads/${enc(project)}/${enc(id)}${query === "" ? "" : `?${query}`}`;
 }
 
-/** The page of an epic: its header over the tabs Overview, Graph, Lanes and Discussion (REQ-UI-119). */
+/** The page of an epic: its header over the tabs Overview, Graph, Lanes, Discussion and Cost (REQ-UI-119). */
 export function EpicPage({ project, bead }: { project: string; bead: BeadDetail }) {
   const { search } = useLocation();
   const { state } = useBeads(project, true, true);
@@ -40,6 +41,7 @@ export function EpicPage({ project, bead }: { project: string; bead: BeadDetail 
     { value: "graph", label: "Graph" },
     ...(lanes ? [{ value: "lanes" as const, label: "Lanes" }] : []),
     { value: "discussion", label: `Discussion (${bead.comment_count})` },
+    { value: "cost", label: "Cost" },
   ];
   const change = (next: BeadFilters) => {
     // a child with children opens its own page; the scope of this one stays the epic
@@ -68,6 +70,7 @@ export function EpicPage({ project, bead }: { project: string; bead: BeadDetail 
         )}
         {tab === "discussion" &&
           (bead.comment_count === 0 ? <p className="text-muted-foreground">No comments</p> : <CommentList project={project} id={bead.id} />)}
+        {tab === "cost" && <CostTab project={project} epic={bead.id} />}
       </div>
     </div>
   );
