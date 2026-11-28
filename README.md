@@ -161,6 +161,8 @@ projects:
 
 The console runs the `gin` found on `PATH`. To run another file, add an optional top-level `gin` section with an absolute path: `gin: {path: /opt/gin/gin}`. A relative path stops the console at startup with a message naming `gin.path`. When `gin` cannot be run, the page error names `gin.path` and the config file. On Windows, a `gin.path` that does not end in `.cmd`, `.bat` or `.exe` runs through bash, and a missing file then shows as "gin exited 127".
 
+The epic cost view reads Claude Code transcripts from `~/.claude/projects`. To read another folder, add an optional top-level `claude` section with an absolute path: `claude: {projects_dir: /data/claude/projects}`. A relative path stops the console at startup with a message naming `claude.projects_dir`; a folder that does not exist does not, and every bound session is then listed as missing.
+
 #### 4. Install Dependencies & Build
 
 ```bash
@@ -203,6 +205,8 @@ scripts/docker-smoke.sh
 ```
 
 The image installs gin-workflow `v3.5.4`. Set `GIN_WORKFLOW_REF` in `.env` to build with another tag.
+
+The compose file mounts `~/.claude/projects` read-only at the same path, for the epic cost view, and nothing else of `~/.claude` (no credentials, no settings) and not `~/.codex`. `scripts/docker-smoke.sh` checks both.
 
 ---
 
@@ -499,6 +503,14 @@ The test cases of a project and their latest e2e runs need gin-qa on the console
 - `<run>/<case id in lower case>/result.json` of the run folder a case's `run` names, at most 1 MB, when that folder lies inside the project's `path`, links resolved.
 
 Step screenshots show only on a host that has the run folder. gin-qa writes run folders under `qa/evidence` on the machine that ran the tests, so another host reports that the run folder is not on it until it has a copy. A screenshot is served with the checks of [Bug screenshots](#bug-screenshots), from the project's `path` only, never from `evidence_roots`. See [ADR 0007](docs/adr/0007-console-reads-qa-results.md).
+
+---
+
+## Epic cost
+
+The Cost tab of an epic page shows the tokens the epic cost: the main session and the subagents, the share of prompt tokens in the main session, the median main-session context and the beads reopened below the epic, then one row per stage (discuss, plan, orchestrate, execute, review, ship, other) and one row per subagent type, model and stage. It shows tokens, never money.
+
+Only sessions that gin-workflow bound to the epic on this machine count: the console runs `gin state --format json --workflow-id <epic>` for its `sessions` and reads those transcripts, and only those, from `claude.projects_dir` (default `~/.claude/projects`). A bound session whose transcript is not on this machine is listed as missing. A request counts in the stage last started before it (`/gin:<stage>` or the skill of that name), and in the epic named in the arguments of that start; a session that served two epics is split by those arguments, and tokens that cannot be placed are shown as unassigned. The answer is kept for 60 seconds or until **Refresh data**; the console writes nothing under the transcript folder. See [ADR 0008](docs/adr/0008-console-reads-bound-transcripts.md).
 
 ---
 

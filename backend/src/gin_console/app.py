@@ -27,6 +27,8 @@ from gin_console.beads.snapshot import Reader, SnapshotStore
 from gin_console.beads.source import read_export
 from gin_console.clock import utc_now
 from gin_console.config import Settings
+from gin_console.cost.router import build_router as build_cost_router
+from gin_console.cost.source import SessionsRunner, collect_epic_sessions
 from gin_console.milestones.router import build_router as build_milestones_router
 from gin_console.milestones.source import GwRunner
 from gin_console.milestones.source import run_gw as default_run_gw
@@ -95,6 +97,8 @@ def create_app(
     run_epic_workflow: Callable[[Path, str], EpicWorkflow | BlockError] | None = None,
     run_gin_qa: GinQaRunner = default_run_gin_qa,
     run_git: GitRunner = default_run_git,
+    run_epic_sessions: SessionsRunner = collect_epic_sessions,
+    claude_projects_dir: Path | None = None,
 ) -> FastAPI:
     # one read of .beads/issues.jsonl per project, reused until the file changes or a refresh
     snapshots = SnapshotStore(read_beads)
@@ -222,6 +226,18 @@ def create_app(
     )
     api.include_router(
         build_reports_router(settings, snapshots, interactions, clock, on_refresh, projects)
+    )
+
+    api.include_router(
+        build_cost_router(
+            snapshots,
+            interactions,
+            clock,
+            run_epic_sessions,
+            claude_projects_dir or settings.claude.projects_dir,
+            on_refresh,
+            projects,
+        )
     )
 
     @api.api_route("/{rest:path}", methods=_METHODS)
