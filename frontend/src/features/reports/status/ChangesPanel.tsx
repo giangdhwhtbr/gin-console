@@ -67,7 +67,7 @@ export function ChangesPanel({ project, changes, today }: { project: string; cha
   const visible = expanded ? changes.items : changes.items.slice(0, INITIAL_LIMIT);
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4">
+    <section className="flex max-h-96 min-h-0 min-w-0 flex-col gap-3 rounded-lg border bg-card p-4 lg:max-h-none lg:flex-1">
       <div>
         <h3 className="font-semibold">Changed since kickoff</h3>
         {changes.scope_from !== null && changes.scope_to !== null && (
@@ -80,7 +80,7 @@ export function ChangesPanel({ project, changes, today }: { project: string; cha
         <p className="text-sm text-muted-foreground">No changes since kickoff</p>
       ) : (
         <>
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex min-h-0 flex-col overflow-y-auto gap-2.5">
             {visible.map((item) => (
               <ChangeRow key={`${item.day}-${item.kind}-${item.id}`} project={project} item={item} today={today} />
             ))}
