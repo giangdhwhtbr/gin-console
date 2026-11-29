@@ -5,14 +5,8 @@ fields:
   artifacts.layout: repository config
   artifacts.plans: built-in defaults
   artifacts.runtime: built-in defaults
-  artifacts.worktrees: built-in defaults
   harness: repository config
-  model_tiers.brainstorm: built-in defaults
-  model_tiers.design: built-in defaults
-  model_tiers.docs: built-in defaults
-  model_tiers.implement: built-in defaults
-  model_tiers.plan: built-in defaults
-  model_tiers.review: built-in defaults
+  models.claude.models: repository config
   policy.approval.bind_to_scope: built-in defaults
   policy.approval.ttl_seconds: built-in defaults
   project.monorepo: repository config
@@ -23,11 +17,9 @@ fields:
   project.stack_intent: repository config
   project.stage: repository config
   project.worktree: repository config
-  provider_mode: repository config
   providers.task_tracking: repository config
   quick.max_files: repository config
   routing.review.allow_self_review_fallback: repository config
-  routing.review.independence: repository config
   routing.review.max_cycles: repository config
   routing.review.require_independent: repository config
   routing.review.role: repository config

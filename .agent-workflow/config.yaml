@@ -1,6 +1,12 @@
 artifacts:
   layout: sdd
 harness: claude
+models:
+  claude:
+    models:
+    - haiku
+    - sonnet
+    - opus
 project:
   monorepo: false
   review: independent
@@ -10,7 +16,6 @@ project:
   stack_intent: React FastAPI
   stage: greenfield
   worktree: parallel
-provider_mode: single
 providers:
   task_tracking: beads
 quick:
@@ -18,7 +23,6 @@ quick:
 routing:
   review:
     allow_self_review_fallback: false
-    independence: session
     max_cycles: 2
     require_independent: true
     role: review
@@ -45,8 +49,8 @@ rules:
   - typescript
   - fastapi
   - react
-schema_version: '2.7'
-setup_cli_version: '2.7'
+schema_version: '2.11'
+setup_cli_version: '2.11'
 verify:
   checks:
     build: pnpm -C frontend build
@@ -54,4 +58,4 @@ verify:
     lint: uv --directory backend run ruff check . && pnpm -C frontend lint
     test: uv --directory backend run pytest && pnpm -C frontend test --run
     typecheck: uv --directory backend run mypy && pnpm -C frontend typecheck
-workflow_version: '2.7'
+workflow_version: '2.11'
