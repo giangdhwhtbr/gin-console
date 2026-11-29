@@ -5,6 +5,7 @@ import { formatDate, formatRange } from "@/lib/dates";
 import { BurnupChart } from "./BurnupChart";
 import { ChangesPanel } from "./ChangesPanel";
 import { CopySummaryButton } from "./CopySummaryButton";
+import { DailyPointsChart } from "./DailyPointsChart";
 import { EpicTable } from "./EpicTable";
 import { RisksPanel } from "./RisksPanel";
 import { selectedStatusMilestone, type StatusReport } from "./statusApi";
@@ -90,6 +91,7 @@ export function StatusSection({
       <VerdictPanel verdict={verdict} />
       <StatusFigures kpis={report.kpis} milestone={milestone} today={report.today} />
 
+      {/* Each side panel sits beside one chart; on wide screens it takes that chart's height and scrolls inside */}
       <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
           {report.epics.length === 0 ? (
@@ -108,9 +110,20 @@ export function StatusSection({
             />
           )}
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <ChangesPanel project={project} changes={report.changes} today={report.today} />
-          <RisksPanel project={project} risks={report.risks} detail={plan} />
+        <div className="relative flex min-w-0 flex-col lg:min-h-56">
+          <div className="flex min-w-0 flex-1 flex-col lg:absolute lg:inset-0">
+            <ChangesPanel project={project} changes={report.changes} today={report.today} />
+          </div>
+        </div>
+        {report.epics.length > 0 && report.burnup.length > 0 && (
+          <div className="min-w-0 lg:col-span-2">
+            <DailyPointsChart burnup={report.burnup} today={report.today} />
+          </div>
+        )}
+        <div className="relative flex min-w-0 flex-col lg:col-start-3 lg:min-h-56">
+          <div className="flex min-w-0 flex-1 flex-col lg:absolute lg:inset-0">
+            <RisksPanel project={project} risks={report.risks} detail={plan} />
+          </div>
         </div>
       </div>
 

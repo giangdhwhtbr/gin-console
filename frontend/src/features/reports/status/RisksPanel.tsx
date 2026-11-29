@@ -31,7 +31,7 @@ export function RisksPanel({ project, risks, detail }: { project: string; risks:
   const items = riskItems(risks, detail);
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-lg border bg-card p-4">
+    <section className="flex max-h-96 min-h-0 min-w-0 flex-col gap-3 rounded-lg border bg-card p-4 lg:max-h-none lg:flex-1">
       <div>
         <h3 className="font-semibold">Risks</h3>
         <p className="text-xs text-muted-foreground">What could move the finish date</p>
@@ -39,7 +39,7 @@ export function RisksPanel({ project, risks, detail }: { project: string; risks:
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">No risks found</p>
       ) : (
-        <ul className="flex flex-col gap-2.5 text-sm">
+        <ul className="flex min-h-0 flex-col overflow-y-auto gap-2.5 text-sm">
           {items.map((item) => {
             switch (item.kind) {
               case "blocked": {

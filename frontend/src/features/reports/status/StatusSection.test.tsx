@@ -63,7 +63,7 @@ describe("StatusSection", () => {
     expect(screen.getByText("+3 added after kickoff")).toHaveClass("text-state-blocked");
     expect(screen.getByText("2.0 a day")).toBeInTheDocument();
     expect(screen.getByText("needs 2.8 to end on 2 Dec")).toHaveClass("text-state-blocked");
-    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "Key figures" })).getByText("2")).toBeInTheDocument();
     expect(screen.getByText("oldest waiting 4 days")).not.toHaveClass("text-state-blocked");
     expect(screen.getByText("31%")).toBeInTheDocument();
     expect(screen.getByText("up from 18% last week")).toHaveClass("text-state-blocked");
