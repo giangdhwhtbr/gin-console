@@ -39,6 +39,12 @@ The UX review of 2026-11-21 found that the Beads filters took about 300px and th
   - Specs that found "Show closed" as a checkbox, or the Status control as "Status 1", needed updates. A full run of `ui` and `milestone-ui` found 17 of them.
 - **Open:** "Expand all" and other outline buttons still use the decoration border in the light theme (1.21:1). They predate this epic and fall under REQ-UI-059.
 
+**Polish of 2026-11-30 (epic gin-console-44v)**
+- An empty List or Board names the milestone in effect, counts the beads that match outside it, and offers only the ways out that change the result (REQ-UI-024). A Board or Focus column is never taller than the window and scrolls inside itself; an empty column is narrow from 768px (REQ-UI-031). A row without a type keeps an empty Type column (REQ-UI-044). A row or card is the only tab stop of its item (REQ-UI-147).
+- **A scroll box clips absolute descendants only when it is positioned.** The `sr-only` spans of bead cards (`position: absolute`, no positioned ancestor) escaped BoardColumn's `overflow-y: auto` list and stretched the page to 3070px at 1280x800. `relative` on the scrolling `<ul>` in `BoardColumn.tsx` brought it back to 800px (Playwright, `document.scrollHeight`). Any new scroll box that holds `sr-only` text needs `relative` too.
+- **List column headings in e2e:** Title, State, Type, P, Activity, Assignee and Updated sit in an `aria-hidden` div just before `role=tree`. Scope heading locators to that div: "Assignee" and "Status" also match the filter bar (`qa/e2e/ui/tc-ui-429.spec.ts` was off by 390px until scoped).
+- Change: `docs/changes/gin-console-44v-beads-views-polish/`; cases TC-UI-423..432, specs `qa/e2e/ui/tc-ui-055..062` and `tc-ui-423..432`.
+
 **References**
 - Change: `docs/changes/archive/2026-11-23-gin-console-rm-beads-views-beads-views/`. Diagrams: `docs/specs/ui/diagrams/{filter-bar,select-and-open,browse-milestone-beads,filter-by-milestone}-activity.md`. Use cases: `docs/specs/ui/use-cases/{narrow-the-beads-list,select-and-open-a-bead}.md`.
 - Evidence:
