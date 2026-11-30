@@ -36,5 +36,6 @@ fields:
   verify.checks.lint: repository config
   verify.checks.test: repository config
   verify.checks.typecheck: repository config
+  verify.run_at: repository config
   workflow_version: repository config
 schema_version: '2.3'

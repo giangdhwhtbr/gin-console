@@ -68,4 +68,5 @@ verify:
     lint: uv --directory backend run ruff check . && pnpm -C frontend lint
     test: uv --directory backend run pytest && pnpm -C frontend test --run
     typecheck: uv --directory backend run mypy && pnpm -C frontend typecheck
+  run_at: host
 workflow_version: '2.11'
