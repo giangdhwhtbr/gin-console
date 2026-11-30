@@ -1,9 +1,9 @@
 # TC-UI-366: Escape clears the selection
 
-- **REQ:** REQ-UI-147@a7576fab
+- **REQ:** REQ-UI-147@50bac9c0
 - **Priority:** high
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-23T10-34-33
+- **Run:** qa/evidence/2026-11-30T00-55-58
 - **Checked:** da16d4d8
 
 **Preconditions:**

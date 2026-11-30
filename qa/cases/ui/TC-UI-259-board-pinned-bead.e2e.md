@@ -1,9 +1,9 @@
 # TC-UI-259: Board pinned bead
 
-- **REQ:** REQ-UI-031@5fa5ec1b
+- **REQ:** REQ-UI-031@63b6c89d
 - **Priority:** low
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-23T10-34-33
+- **Run:** qa/evidence/2026-11-30T00-55-58
 - **Checked:** ac09f7b8
 
 **Preconditions:**

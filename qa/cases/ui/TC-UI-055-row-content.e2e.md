@@ -1,7 +1,10 @@
 # TC-UI-055: Row content
 
-- **REQ:** REQ-UI-044@5e9715e5
+- **REQ:** REQ-UI-044@72ab5a81
 - **Priority:** medium
+- **Result:** passed
+- **Run:** qa/evidence/2026-11-30T00-54-09
+- **Checked:** bfeece82
 
 **Preconditions:**
 - Project `alpha` has blocked bug `g-1` of priority P1, assigned to `alice`, with 2 comments

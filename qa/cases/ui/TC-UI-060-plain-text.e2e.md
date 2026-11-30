@@ -1,7 +1,10 @@
 # TC-UI-060: Plain text
 
-- **REQ:** REQ-UI-044@5e9715e5
+- **REQ:** REQ-UI-044@72ab5a81
 - **Priority:** high
+- **Result:** passed
+- **Run:** qa/evidence/2026-11-30T00-54-09
+- **Checked:** a11e7a2b
 
 **Preconditions:**
 - Project `alpha` has a bead titled `<script>x</script>`

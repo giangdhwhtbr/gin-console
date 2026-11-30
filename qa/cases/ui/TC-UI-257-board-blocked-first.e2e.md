@@ -1,9 +1,9 @@
 # TC-UI-257: Board blocked first
 
-- **REQ:** REQ-UI-031@5fa5ec1b
+- **REQ:** REQ-UI-031@63b6c89d
 - **Priority:** high
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-23T10-34-33
+- **Run:** qa/evidence/2026-11-30T00-55-58
 - **Checked:** da23ff11
 
 **Preconditions:**

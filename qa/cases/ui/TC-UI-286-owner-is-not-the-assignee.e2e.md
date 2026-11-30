@@ -1,9 +1,9 @@
 # TC-UI-286: Owner is not the assignee
 
-- **REQ:** REQ-UI-044@5e9715e5
+- **REQ:** REQ-UI-044@72ab5a81
 - **Priority:** high
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-23T10-34-33
+- **Run:** qa/evidence/2026-11-30T00-55-58
 - **Checked:** 86ed12e2
 
 **Preconditions:**

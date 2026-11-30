@@ -1,7 +1,10 @@
 # TC-UI-061: Two lines on a phone
 
-- **REQ:** REQ-UI-044@5e9715e5
+- **REQ:** REQ-UI-044@72ab5a81
 - **Priority:** low
+- **Result:** passed
+- **Run:** qa/evidence/2026-11-30T00-54-09
+- **Checked:** 2bfd7c7d
 
 **Preconditions:**
 - Project `alpha` has task `t-1` with an assignee and comments

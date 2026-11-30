@@ -1,7 +1,10 @@
 # TC-UI-057: Expand all and collapse all
 
-- **REQ:** REQ-UI-044@5e9715e5
+- **REQ:** REQ-UI-044@72ab5a81
 - **Priority:** medium
+- **Result:** passed
+- **Run:** qa/evidence/2026-11-30T00-54-09
+- **Checked:** 4e21c823
 
 **Preconditions:**
 - Project `alpha` has epic `e-1` with child epic `e-2`, which has task `t-1`

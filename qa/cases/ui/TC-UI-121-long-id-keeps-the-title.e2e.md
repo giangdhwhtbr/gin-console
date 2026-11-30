@@ -1,9 +1,9 @@
 # TC-UI-121: Long id keeps the title
 
-- **REQ:** REQ-UI-044@5e9715e5
+- **REQ:** REQ-UI-044@72ab5a81
 - **Priority:** high
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-23T10-34-33
+- **Run:** qa/evidence/2026-11-30T00-55-58
 - **Checked:** 38636c18
 
 **Preconditions:**

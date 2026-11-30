@@ -4,6 +4,7 @@ Automated tests carry the REQ-ID in the test name or a comment. List here only m
 
 | TC | REQ | type | evidence |
 |---|---|---|---|
-| TC-1 | REQ-UI-031 | manual (Playwright measure) | Board, qwikfone, 1280x800: Backlog and Done 128px wide, Ready, In Progress and Blocked on the first line at y=164, columns 608px tall, page height 800px (no page scroll); 1440x900 with `select`: Blocked on the first line; 390x844: columns 506px tall, page 2019px |
-| TC-2 | REQ-UI-044 | manual (Playwright measure) | List, qwikfone, 1440x900: `P<n>` of every row at x=996, the heading P at x=996; titles 282 to 320px wide; strand and labels on a second line at the id's x |
-| TC-3 | REQ-UI-147 | manual (Playwright keyboard) | List, qwikfone, 1440x900: Tab from "Collapse all" lands on one treeitem, the next Tab leaves the tree |
+| TC-1 | REQ-UI-031 | e2e | TC-UI-428 "Long column" (1280x800: Backlog and Done 128px, Ready, In Progress and Blocked on one line, columns not taller than the window, Ready scrolls inside itself, page does not scroll) |
+| TC-2 | REQ-UI-044 | e2e | TC-UI-429 "Columns line up" (`[data-priority]`, Unassigned and Updated at the x of the headings P, Assignee and Updated) and TC-UI-430 "Title before labels" |
+| TC-3 | REQ-UI-147 | e2e | TC-UI-431 "One tab stop per row" (Tab from "Collapse all" lands on a treeitem, the next Tab leaves the tree) and TC-UI-432 "Click beside the title" |
+| TC-4 | REQ-UI-024 | e2e | TC-UI-423 to TC-UI-427 (hierarchy order, count, empty, milestone hides the matches, nothing matches on the Board) |

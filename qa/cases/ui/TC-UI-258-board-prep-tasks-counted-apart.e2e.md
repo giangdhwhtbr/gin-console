@@ -1,9 +1,9 @@
 # TC-UI-258: Board prep tasks counted apart
 
-- **REQ:** REQ-UI-031@5fa5ec1b
+- **REQ:** REQ-UI-031@63b6c89d
 - **Priority:** medium
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-23T10-34-33
+- **Run:** qa/evidence/2026-11-30T00-55-58
 - **Checked:** b99161d6
 
 **Preconditions:**

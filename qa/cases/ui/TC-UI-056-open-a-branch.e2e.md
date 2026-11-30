@@ -1,7 +1,10 @@
 # TC-UI-056: Open a branch
 
-- **REQ:** REQ-UI-044@5e9715e5
+- **REQ:** REQ-UI-044@72ab5a81
 - **Priority:** medium
+- **Result:** passed
+- **Run:** qa/evidence/2026-11-30T00-54-09
+- **Checked:** 40de55ca
 
 **Preconditions:**
 - Project `alpha` has epic `e-1` with children `t-1` and `t-2`, and `e-1` is collapsed
