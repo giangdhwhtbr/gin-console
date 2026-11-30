@@ -3,7 +3,7 @@
 - **REQ:** REQ-UI-147@50bac9c0
 - **Priority:** medium
 - **Result:** passed
-- **Run:** qa/evidence/2026-11-30T00-55-27
+- **Run:** qa/evidence/2026-11-30T00-59-33
 - **Checked:** 2753e907
 
 **Preconditions:**

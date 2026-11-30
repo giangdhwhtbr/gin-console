@@ -6,12 +6,12 @@ import { stubDetails } from '../support/lanes';
 test('TC-UI-432: Click beside the title', async ({ page, ev }) => {
   // Precondition: 1280px window; the card of t-1 has a title shorter than its line (REQ-UI-147).
   const beads = [bead('t-1', { title: 'Pay', ready: true, priority: 1 })];
-  await stubApi(page, { projects: ['example'], beads });
-  await stubDetails(page, beads, 'example');
+  await stubApi(page, { projects: ['alpha'], beads });
+  await stubDetails(page, beads, 'alpha');
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  await ev.step('1. Open `/beads?project=example&milestone=all&view=board`', async () => {
-    await page.goto('/beads?project=example&milestone=all&view=board');
+  await ev.step('1. Open `/beads?project=alpha&milestone=all&view=board`', async () => {
+    await page.goto('/beads?project=alpha&milestone=all&view=board');
     await expect(page.locator('[data-card][data-id="t-1"]')).toBeVisible();
   });
 
@@ -22,6 +22,6 @@ test('TC-UI-432: Click beside the title', async ({ page, ev }) => {
     expect(lineRight).toBeLessThan(card.x + card.width - 40);
     await page.mouse.click(lineRight, link.y + link.height / 2);
     await expect(page).toHaveURL(/[?&]select=t-1(&|$)/);
-    await expect(page).not.toHaveURL(/\/beads\/example\/t-1/);
+    await expect(page).not.toHaveURL(/\/beads\/alpha\/t-1/);
   });
 });

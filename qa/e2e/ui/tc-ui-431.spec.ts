@@ -18,7 +18,6 @@ test('TC-UI-431: One tab stop per row', async ({ page, ev }) => {
 
   await ev.step('1. Press Tab', async () => {
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('treeitem').locator('xpath=.')).not.toHaveCount(0);
     expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('treeitem');
   });
 

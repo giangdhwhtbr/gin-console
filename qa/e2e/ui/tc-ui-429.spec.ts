@@ -31,7 +31,7 @@ test('TC-UI-429: Columns line up', async ({ page, ev }) => {
       expect(Math.abs(p.x - hP)).toBeLessThanOrEqual(2);
       const who = (await row.getByText('Unassigned', { exact: true }).boundingBox())!;
       expect(Math.abs(who.x - hAssignee)).toBeLessThanOrEqual(2);
-      const upd = (await row.getByText(/\d{4}|\w{3}/).last().boundingBox())!;
+      const upd = (await row.locator('span:has(> .sr-only)').filter({ hasText: /^Updated / }).boundingBox())!;
       expect(Math.abs(upd.x - hUpdated)).toBeLessThanOrEqual(2);
     }
   });
