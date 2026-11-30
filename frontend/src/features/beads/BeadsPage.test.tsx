@@ -879,13 +879,14 @@ describe("BeadsPage", () => {
       expect(await screen.findByText("Epic loose")).toBeInTheDocument();
     });
 
-    it("REQ-UI-024 nothing matches on the Board: it says so above the columns, without a milestone line when no bead matches elsewhere", async () => {
+    it("REQ-UI-024 nothing matches on the Board: it says so above the columns and names the milestone without a count outside it", async () => {
       window.history.replaceState(null, "", "/beads?project=alpha&view=board&q=zzz&closed=1");
       withMilestones("m2");
       const user = userEvent.setup();
       render(<BeadsPage />);
       expect(await screen.findByText("No beads match.")).toBeInTheDocument();
-      expect(screen.queryByText(/match outside it/)).toBeNull();
+      expect(screen.getByText("Only milestone “Milestone m2” is shown.")).toBeInTheDocument();
+      expect(screen.queryByText(/match(es)? outside it/)).toBeNull();
       expect(screen.queryByRole("button", { name: "Show all milestones" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Show closed" })).toBeNull();
       expect(screen.getByRole("region", { name: "Ready" })).toBeInTheDocument();

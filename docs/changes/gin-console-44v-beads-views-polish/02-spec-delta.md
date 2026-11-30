@@ -45,9 +45,9 @@ The bead list SHALL show the loaded beads as an indented hierarchy as REQ-UI-041
 - THEN it says "No beads match." and "Only milestone “Checkout v2” is shown. 1 bead matches outside it.", offers "Show all milestones", "Clear search" and "Show closed", and "Show all milestones" puts `milestone=all` in the URL and shows that bead
 
 #### Scenario: Nothing matches on the Board
-- GIVEN the Board with "Show closed" on and a search that no bead of any milestone matches
+- GIVEN the Board of project `alpha`, whose current milestone `m2` is titled "Checkout v2", with "Show closed" on and a search that no bead of any milestone matches
 - WHEN it is shown
-- THEN it says "No beads match." above its columns with no milestone line, offers neither "Show all milestones" nor "Show closed", and "Clear search" brings the beads back
+- THEN it says "No beads match." above its columns and "Only milestone “Checkout v2” is shown." with no count of beads outside it, offers neither "Show all milestones" nor "Show closed", and "Clear search" brings the beads back
 
 ### REQ-UI-031: Board columns
 <!-- base: 5fa5ec1b10cf6c15768a20ecf10715fae393ecae84a612a9250fba03abdc8e6d -->
