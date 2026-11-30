@@ -2,7 +2,7 @@
 
 Actor: Team lead
 Trigger: The team lead wants to see only some beads of the current project.
-Requirements: REQ-UI-142, REQ-UI-143, REQ-UI-144, REQ-UI-145, REQ-UI-146, REQ-UI-084, REQ-UI-104, REQ-UI-037
+Requirements: REQ-UI-142, REQ-UI-143, REQ-UI-144, REQ-UI-145, REQ-UI-146, REQ-UI-084, REQ-UI-104, REQ-UI-037, REQ-UI-024
 
 ## Goal
 
@@ -38,6 +38,12 @@ Narrow the Beads views from one line of filters, and get back to the beads of th
 1. On the Beads tab of a milestone page, or the Graph or Lanes tab of an epic page, the system shows the bar without the Milestone filter, and "Clear filters" leaves the milestone as it is.
 2. Resume at step 3.
 
+### 4a. Nothing matches
+1. The system says "No beads match.". While the current milestone is in effect, it adds "Only milestone “<title>” is shown." and, when beads of other milestones match, "<n> beads match outside it.".
+2. The system offers "Show all milestones" when beads match outside the milestone, "Clear search", "Clear filters" when a filter other than the search and Milestone is active, and "Show closed" while closed beads are hidden.
+3. The team lead chooses one of them; the system changes the URL as that choice says and shows the beads that now match.
+4. Resume at step 5.
+
 ### 6a. The team lead removes a chip with its "×"
 1. The system removes that filter only; for Milestone it shows every bead and the button "Milestone", and offers "Clear filters".
 2. Resume at step 7.
@@ -51,6 +57,7 @@ Narrow the Beads views from one line of filters, and get back to the beads of th
 
 - REQ-UI-143 says which filters are active and what "Clear filters" removes.
 - REQ-UI-104 says which milestone is in effect.
+- REQ-UI-024 says what an empty List or Board says and offers.
 
 ## Postconditions
 

@@ -2,7 +2,7 @@
 
 Use case: narrow-the-beads-list
 
-How the bead filter bar shows its filters by window width, and how a filter, a chip's "×" and "Clear filters" change the URL (REQ-UI-142 to REQ-UI-146, REQ-UI-084, REQ-UI-104).
+How the bead filter bar shows its filters by window width, how a filter, a chip's "×" and "Clear filters" change the URL, and what the view says when nothing matches (REQ-UI-142 to REQ-UI-146, REQ-UI-084, REQ-UI-104, REQ-UI-024).
 
 ```mermaid
 flowchart TD
@@ -11,6 +11,7 @@ flowchart TD
     open[Open the Beads views]
     narrow[Type a search, choose a value in a menu or in More filters, or remove a chip]
     clear[Choose Clear filters]
+    way[Choose Show all milestones, Clear search, Clear filters or Show closed]
   end
   subgraph browser[Browser]
     fixed{Milestone fixed by the page?}
@@ -24,6 +25,8 @@ flowchart TD
     bar[Show the search with the / hint, Milestone, Status, Assignee, More filters, the count and Show closed]
     sheet[Show the search and Filters with its count, the count of beads and Show closed below]
     apply[Write the filter into the URL, keep the matching beads, update the chips and counts]
+    matches{Any bead matches?}
+    none[Say No beads match, name the milestone in effect and the beads that match outside it, offer the ways out that change the result]
     active{Any filter active?}
     offer[Offer Clear filters]
     hide[Offer no Clear filters]
@@ -47,7 +50,11 @@ flowchart TD
   bar --> narrow
   sheet --> narrow
   narrow --> apply
-  apply --> active
+  apply --> matches
+  matches -->|4 yes| active
+  matches -->|4a no| none
+  none --> way
+  way --> apply
   active -->|4 yes| offer
   active -->|10 no| hide
   offer --> clear
