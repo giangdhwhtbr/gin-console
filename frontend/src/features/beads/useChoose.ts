@@ -19,6 +19,11 @@ export type Choose = {
   onKey: (event: KeyboardEvent<HTMLElement>, id: string) => void;
 };
 
+/** REQ-UI-147: on the line that holds the title link, only a click on the link opens the bead page; a click on the rest of the line is a click on the item. */
+export function stopLinkClick(event: { target: EventTarget; currentTarget: EventTarget; stopPropagation: () => void }): void {
+  if (event.target !== event.currentTarget) event.stopPropagation();
+}
+
 /** `selected` is the URL's `select`; `select` writes it without a history entry. */
 export function useChoose({ project, selected, select }: { project: string; selected: string; select: (id: string) => void }): Choose {
   const wide = useWide();

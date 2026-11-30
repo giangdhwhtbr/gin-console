@@ -17,6 +17,7 @@ import { StateMark } from "./StateMark";
 import { formatDate } from "@/lib/dates";
 import type { TreeRow } from "./tree";
 import { TypeBadge } from "./TypeBadge";
+import { stopLinkClick } from "./useChoose";
 
 /**
  * One grid for the headings and the rows. The columns depend on the width of the list itself (a container
@@ -45,6 +46,9 @@ export function ListRow({
   const { bead } = row;
   const progress = progressOf(bead);
   const short = shortId(bead.id);
+  const labels = visibleLabels(bead).slice(0, 3);
+  const strand = bead.issue_type === "epic" && progress.total > 0;
+  const prep = bead.issue_type === "epic" && progress.prepTotal > 0;
   return (
     <li
       role="treeitem"
@@ -57,13 +61,14 @@ export function ListRow({
       className={cn(
         "grid cursor-pointer items-center gap-x-3 gap-y-1 rounded-md px-2 py-1.5 text-sm",
         COLUMNS,
-        selected ? "bg-identity-wash shadow-[inset_3px_0_0_var(--identity)]" : "hover:bg-muted/60",
+        selected ? "bg-identity-wash shadow-[inset_3px_0_0_var(--identity)]" : "hover:bg-muted",
       )}
     >
       <div className="flex min-w-0 flex-nowrap items-center gap-x-2 gap-y-0.5 overflow-hidden @2xl:flex-wrap" style={{ paddingLeft: `${row.level * 1.25}rem` }}>
         {row.hasKids ? (
           <button
             type="button"
+            tabIndex={-1}
             aria-label={`${row.open ? "Collapse" : "Expand"} ${bead.id}`}
             className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted"
             onClick={(event) => {
@@ -80,8 +85,10 @@ export function ListRow({
           {short}
         </span>
         {short !== bead.id && <span className="sr-only">{bead.id}</span>}
-        <span className="min-w-32 flex-1 truncate font-medium" title={bead.title} onClick={(event) => event.stopPropagation()}>
-          <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`}>{bead.title}</Link>
+        <span className="min-w-32 flex-1 truncate font-medium @2xl:min-w-[max(8rem,50%)]" title={bead.title} onClick={stopLinkClick}>
+          <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`} tabIndex={-1}>
+            {bead.title}
+          </Link>
         </span>
         <KindBadge kind={bead.kind} className="min-w-0 shrink" />
         {isPrep(bead.labels) && <PrepChip />}
@@ -92,27 +99,33 @@ export function ListRow({
           </span>
         )}
         {bead.issue_type === "epic" && <SizeBadge points={bead.points} estimateMinutes={bead.estimate_minutes} className="shrink-0" />}
-        <div className="hidden min-w-0 shrink items-center gap-2 overflow-hidden @xl:flex">
-          {bead.issue_type === "epic" && progress.total > 0 && (
-            <span className="hidden shrink-0 items-center @xl:flex">
-              <Strand counts={progress.counts} noun="tracks" />
-            </span>
-          )}
-          {bead.issue_type === "epic" && progress.prepTotal > 0 && (
-            <span className="hidden shrink-0 text-xs text-muted-foreground @xl:inline">{prepLabel(progress)}</span>
-          )}
-          <span className="hidden min-w-0 shrink items-center gap-1 @3xl:flex">
-            {visibleLabels(bead).slice(0, 3).map((label) => (
-              <span key={label} title={label} className="min-w-0 shrink truncate text-xs text-muted-foreground">
-                {label}
+        {/* from 42rem the strand and labels take a second line under the id, leaving the first to the title */}
+        {(strand || prep || labels.length > 0) && (
+          <div className="hidden min-w-0 shrink items-center gap-2 overflow-hidden @xl:flex @2xl:basis-full @2xl:pl-8">
+            {strand && (
+              <span className="hidden shrink-0 items-center @xl:flex">
+                <Strand counts={progress.counts} noun="tracks" />
               </span>
-            ))}
-          </span>
-        </div>
+            )}
+            {prep && (
+              <span className="hidden shrink-0 text-xs text-muted-foreground @xl:inline">{prepLabel(progress)}</span>
+            )}
+            <span className="hidden min-w-0 shrink items-center gap-1 @3xl:flex">
+              {labels.map((label) => (
+                <span key={label} title={label} className="min-w-0 shrink truncate text-xs text-muted-foreground">
+                  {label}
+                </span>
+              ))}
+            </span>
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-8 @2xl:contents @2xl:pl-0">
         <StateMark bead={bead} />
-        <TypeBadge type={bead.issue_type} className="justify-self-start" />
+        {/* the Type cell stays in the grid when only a bug shows its type (REQ-UI-067), so later cells keep their columns */}
+        <span className="justify-self-start empty:hidden @2xl:empty:block">
+          <TypeBadge type={bead.issue_type} />
+        </span>
         <PriorityPill priority={bead.priority} />
         <span className="flex items-center gap-1">
           <CountBadge kind="comments" count={bead.comment_count} />
@@ -120,7 +133,10 @@ export function ListRow({
           <CountBadge kind="images" count={bead.image_count ?? 0} />
         </span>
         <AssigneeName assignee={bead.assignee} className="hidden truncate text-muted-foreground @4xl:block" />
-        <span className="hidden text-xs text-muted-foreground @4xl:block">{formatDate(bead.updated_at)}</span>
+        <span className="hidden text-xs text-muted-foreground @4xl:block">
+          <span className="sr-only">Updated </span>
+          {formatDate(bead.updated_at)}
+        </span>
       </div>
     </li>
   );

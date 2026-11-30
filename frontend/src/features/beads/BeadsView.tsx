@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { BeadFilterBar } from "./BeadFilterBar";
 import { BoardView } from "./BoardView";
-import type { FilterContext } from "./filterDefs";
+import { FILTER_DEFS, type FilterContext } from "./filterDefs";
 import { filterBeads, optionsOf, resolveMe, sortBeads, type BeadFilters } from "./filters";
 import { FocusView } from "./FocusView";
 import { GraphView } from "./GraphView";
@@ -16,7 +16,8 @@ import { hasChildren } from "./graph";
 import { hasLanes } from "./lanes";
 import { scopeOf } from "./scope";
 import { withoutMergeGates } from "./mergeGates";
-import { isClosedMilestone, milestoneInEffect } from "./milestoneChoice";
+import { isClosedMilestone, milestoneInEffect, milestoneValue } from "./milestoneChoice";
+import { NoMatch, type MilestoneScope } from "./NoMatch";
 import { useBeads } from "./useBeads";
 import { useCardKeys } from "./useCardKeys";
 import { MilestoneStatusProvider, statusesOf } from "./milestoneStatus";
@@ -82,6 +83,20 @@ export function BeadsView({
 
   const lanesMatched = filters.view === "lanes" ? filterBeads(beads, { ...withClosed, closed: true }, matchedMilestone) : [];
 
+  // REQ-UI-024: when nothing matches, say whether the milestone in effect hides beads that would match
+  const scope: MilestoneScope | null =
+    context.fixedMilestone || milestone === "all" ? null : milestone === "none" ? "none" : { title: milestoneValue(milestone, milestones) ?? milestone };
+  const noMatch = (
+    <NoMatch
+      filters={filters}
+      milestone={scope}
+      outside={shown.length === 0 && scope !== null ? filterBeads(beads, withClosed, "all").length : 0}
+      filtered={FILTER_DEFS.some((def) => def.key !== "milestone" && def.isActive(filters, context))}
+      closedHidden={!(withClosed.closed || (filters.sprint !== "" && filters.sprint !== "none"))}
+      onChange={onChange}
+    />
+  );
+
   return (
     <MilestoneStatusProvider statuses={statuses}>
       <section className="flex flex-col gap-4">
@@ -133,6 +148,7 @@ export function BeadsView({
                 onChange={onChange}
               />
             )}
+            {filters.view === "board" && shown.length === 0 && noMatch}
             {filters.view === "board" && <BoardView project={project} beads={shown} filters={filters} onChange={onChange} />}
             {filters.view === "focus" && (
               <FocusView project={project} beads={shown} filters={filters} onChange={onChange} />
@@ -144,6 +160,7 @@ export function BeadsView({
                 filters={filters}
                 milestone={milestone}
                 closedMilestone={closedMilestone}
+                empty={noMatch}
                 onChange={onChange}
               />
             )}

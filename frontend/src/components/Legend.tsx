@@ -41,7 +41,7 @@ function VerdictMark({ knot = false, children }: { knot?: boolean; children: Rea
 export function Legend({ verdicts = false }: { verdicts?: boolean }) {
   return (
     <Popover.Root>
-      <Popover.Trigger className={buttonVariants({ variant: "outline", size: "sm" })}>Legend</Popover.Trigger>
+      <Popover.Trigger className={buttonVariants({ variant: "outline", size: "sm", className: "touch-hit" })}>Legend</Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={4} className="z-50">
           <Popover.Popup

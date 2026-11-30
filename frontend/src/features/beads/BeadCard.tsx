@@ -12,7 +12,7 @@ import { KindBadge } from "./KindBadge";
 import { LaneChip } from "./LaneChip";
 import { StateMark } from "./StateMark";
 import { TypeBadge } from "./TypeBadge";
-import type { Choose } from "./useChoose";
+import { stopLinkClick, type Choose } from "./useChoose";
 
 /** What the cards of a Board or Focus view share to follow the click rule (REQ-UI-147). */
 export type CardChoice = {
@@ -24,8 +24,6 @@ export type CardChoice = {
   /** Escape while a card is selected: clear the selection and focus that card. */
   onEscape: () => void;
 };
-
-const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
 export function BeadCard({
   project,
@@ -59,7 +57,7 @@ export function BeadCard({
       onKeyDown={onKeyDown}
       className={cn(
         "flex cursor-pointer flex-col gap-1.5 rounded border p-2.5 text-sm",
-        selected ? "bg-identity-wash shadow-[inset_3px_0_0_var(--identity)]" : "bg-card hover:bg-muted/60",
+        selected ? "bg-identity-wash shadow-[inset_3px_0_0_var(--identity)]" : "bg-card hover:bg-muted",
       )}
     >
       <div className="flex items-center justify-between font-mono text-13 text-muted-foreground">
@@ -69,8 +67,8 @@ export function BeadCard({
         {short !== bead.id && <span className="sr-only">{bead.id}</span>}
         <PriorityPill priority={bead.priority} />
       </div>
-      <span onClick={stop}>
-        <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`} className="font-medium wrap-anywhere">
+      <span onClick={stopLinkClick}>
+        <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`} className="font-medium wrap-anywhere" tabIndex={-1}>
           {bead.title}
         </Link>
       </span>

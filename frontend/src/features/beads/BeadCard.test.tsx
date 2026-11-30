@@ -106,6 +106,20 @@ describe("BeadCard", () => {
     expect(li).toHaveAttribute("data-id", "a-1");
   });
 
+  it("REQ-UI-147 a click on the title line beside the link is a click on the card", async () => {
+    const choice = cardChoice();
+    card(bead("a-1", { title: "Fix it" }), choice);
+    const line = screen.getByRole("link", { name: "Fix it" }).parentElement;
+    expect(line).not.toBeNull();
+    if (line !== null) await userEvent.click(line);
+    expect(choice.choose.click).toHaveBeenCalledWith("a-1");
+  });
+
+  it("REQ-UI-147 the title link is not a tab stop of its own: the card is", () => {
+    card(bead("a-1", { title: "Fix it" }), cardChoice({ tabStop: "a-1" }));
+    expect(screen.getByRole("link", { name: "Fix it" })).toHaveAttribute("tabIndex", "-1");
+  });
+
   it("REQ-UI-147 Enter on the card goes to enter", async () => {
     const choice = cardChoice({ tabStop: "a-1" });
     card(bead("a-1"), choice).focus();

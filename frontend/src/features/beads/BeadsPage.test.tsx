@@ -863,6 +863,37 @@ describe("BeadsPage", () => {
       expect(screen.queryByText("Epic loose")).toBeNull();
     });
 
+    it("REQ-UI-024 nothing matches in the current milestone: the list names it and offers the other milestones", async () => {
+      window.history.replaceState(null, "", "/beads?project=alpha&q=loose");
+      withMilestones("m2");
+      const user = userEvent.setup();
+      render(<BeadsPage />);
+      expect(await screen.findByText("No beads match.")).toBeInTheDocument();
+      expect(screen.getByText("Only milestone “Milestone m2” is shown. 1 bead matches outside it.")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Clear search" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Show closed" })).toBeInTheDocument();
+      // the search alone is no other filter: only the bar's own "Clear filters" is offered
+      expect(screen.getAllByRole("button", { name: "Clear filters" })).toHaveLength(1);
+      await user.click(screen.getByRole("button", { name: "Show all milestones" }));
+      expect(new URLSearchParams(window.location.search).get("milestone")).toBe("all");
+      expect(await screen.findByText("Epic loose")).toBeInTheDocument();
+    });
+
+    it("REQ-UI-024 nothing matches on the Board: it says so above the columns, without a milestone line when no bead matches elsewhere", async () => {
+      window.history.replaceState(null, "", "/beads?project=alpha&view=board&q=zzz&closed=1");
+      withMilestones("m2");
+      const user = userEvent.setup();
+      render(<BeadsPage />);
+      expect(await screen.findByText("No beads match.")).toBeInTheDocument();
+      expect(screen.queryByText(/match outside it/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Show all milestones" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Show closed" })).toBeNull();
+      expect(screen.getByRole("region", { name: "Ready" })).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Clear search" }));
+      expect(await screen.findByText("Epic two")).toBeInTheDocument();
+      expect(screen.queryByText("No beads match.")).toBeNull();
+    });
+
     it("REQ-UI-043 filter by milestone in the List view", async () => {
       window.history.replaceState(null, "", "/beads?project=alpha&milestone=m2");
       withMilestones(null);

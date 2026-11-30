@@ -10,6 +10,7 @@ export function ViewTabs({ filters, lanes, onChange }: { filters: BeadFilters; l
           key={view}
           size="sm"
           variant={filters.view === view ? "default" : "outline"}
+          className="touch-hit"
           aria-pressed={filters.view === view}
           onClick={() => onChange({ ...filters, view, select: filters.select === "none" ? "" : filters.select })}
         >

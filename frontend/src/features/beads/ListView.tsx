@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useEmail } from "@/app/identity";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ export function ListView({
   filters,
   milestone = "all",
   closedMilestone = false,
+  empty,
   onChange,
 }: {
   project: string;
@@ -25,6 +26,8 @@ export function ListView({
   filters: BeadFilters;
   milestone?: MilestoneInEffect;
   closedMilestone?: boolean;
+  /** What the view says when no row matches. */
+  empty: ReactNode;
   onChange: (next: BeadFilters) => void;
 }) {
   const email = useEmail();
@@ -85,15 +88,15 @@ export function ListView({
     <div className={cn("grid gap-4", filters.select !== "" && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
       <div className="@container flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => remember(allBranches(index))}>
+          <Button size="sm" variant="outline" className="touch-hit" onClick={() => remember(allBranches(index))}>
             Expand all
           </Button>
-          <Button size="sm" variant="outline" onClick={() => remember(new Set())}>
+          <Button size="sm" variant="outline" className="touch-hit" onClick={() => remember(new Set())}>
             Collapse all
           </Button>
         </div>
         {rows.length === 0 ? (
-          <p className="text-muted-foreground">No beads match.</p>
+          empty
         ) : (
           <>
             <div

@@ -41,7 +41,7 @@ describe("ListView", () => {
     // under 42rem the first block stays on one line and the id gives way (two-line rows, REQ-UI-044); from 42rem it wraps instead of clipping
     expect(shown.parentElement).toHaveClass("flex-nowrap", "@2xl:flex-wrap");
     expect(shown).toHaveClass("min-w-0", "shrink", "truncate");
-    expect(within(row).getByText("Payments migration").parentElement).toHaveClass("min-w-32", "flex-1", "truncate");
+    expect(within(row).getByText("Payments migration").parentElement).toHaveClass("min-w-32", "@2xl:min-w-[max(8rem,50%)]", "flex-1", "truncate");
     // the strand gives way to the title when the title cell is narrow
     const strand = within(row).getByRole("img", { name: /of 1 tracks/ });
     expect(strand.parentElement).toHaveClass("hidden", "@xl:flex");
@@ -550,6 +550,38 @@ describe("ListView", () => {
     expect(within(row).getByRole("link", { name: "Task One" }).closest("div")).toHaveClass("overflow-hidden");
   });
 
+  it("REQ-UI-044 REQ-UI-067 a row without a type keeps its Type cell, so the priority and later cells stay in their columns", async () => {
+    window.history.replaceState(null, "", "/beads?project=alpha");
+    stubBeads(() => json([bead("b-1", { title: "A bug", issue_type: "bug" }), bead("t-1", { title: "A task" })]));
+    render(<BeadsPage />);
+    const cellsOf = async (name: RegExp) => Array.from((await screen.findByRole("treeitem", { name })).lastElementChild?.children ?? []);
+    const bug = await cellsOf(/A bug/);
+    const task = await cellsOf(/A task/);
+    expect(task).toHaveLength(bug.length);
+    expect(task.findIndex((cell) => cell.hasAttribute("data-priority"))).toBe(2);
+    expect(bug.findIndex((cell) => cell.hasAttribute("data-priority"))).toBe(2);
+  });
+
+  it("REQ-UI-147 the row is the one tab stop: its title link and open/close control are not", async () => {
+    window.history.replaceState(null, "", "/beads?project=alpha");
+    stubBeads(() => json([bead("e-1", { issue_type: "epic", title: "Epic one" }), bead("t-1", { parent: "e-1", title: "Task one" })]));
+    render(<BeadsPage />);
+    const row = await screen.findByRole("treeitem", { name: /Epic one/ });
+    expect(within(row).getByRole("link", { name: "Epic one" })).toHaveAttribute("tabIndex", "-1");
+    expect(within(row).getByRole("button", { name: /e-1/ })).toHaveAttribute("tabIndex", "-1");
+  });
+
+  it("REQ-UI-147 a click on the title cell beside the link selects the row", async () => {
+    window.history.replaceState(null, "", "/beads?project=alpha");
+    stubBeads(() => json([bead("t-1", { title: "Task One" })]));
+    render(<BeadsPage />);
+    const cell = (await screen.findByRole("link", { name: "Task One" })).parentElement;
+    expect(cell).not.toBeNull();
+    if (cell !== null) await userEvent.click(cell);
+    expect(window.location.pathname).toBe("/beads");
+    expect(window.location.search).toContain("select=t-1");
+  });
+
   it("REQ-UI-109 Technical epic: the row shows the kind badge and the complexity and estimate chip", async () => {
     window.history.replaceState(null, "", "/beads?project=alpha&view=list");
     stubBeads(() =>
@@ -571,7 +603,7 @@ describe("ListView", () => {
     expect(chip).toHaveClass("shrink-0");
     expect(chip).not.toHaveClass("hidden");
     expect(chip?.parentElement).not.toHaveClass("hidden");
-    expect(within(row).getByText("Tech epic").parentElement).toHaveClass("min-w-32", "flex-1", "truncate");
+    expect(within(row).getByText("Tech epic").parentElement).toHaveClass("min-w-32", "@2xl:min-w-[max(8rem,50%)]", "flex-1", "truncate");
     expect(within(within(tree).getByRole("treeitem", { name: /Sized epic/ })).getByText("high")).toBeInTheDocument();
   });
 
