@@ -41,7 +41,7 @@ The bead list SHALL show the beads of the current project (REQ-UI-124), kept in 
 - THEN no request goes to `/api/projects`
 
 ### REQ-UI-024: Bead list
-The bead list SHALL show the loaded beads as an indented hierarchy as REQ-UI-041 describes, SHALL show for each bead the content REQ-UI-044 describes, and SHALL show how many of the loaded beads match the current search and filters.
+The bead list SHALL show the loaded beads as an indented hierarchy as REQ-UI-041 describes, SHALL show for each bead the content REQ-UI-044 describes, and SHALL show how many of the loaded beads match the current search and filters. WHEN no bead matches, the List and Board views SHALL say "No beads match."; WHILE a milestone is in effect (REQ-UI-104) and the page does not fix it (REQ-UI-142), they SHALL add "Only milestone “<title>” is shown.", or "Only beads without a milestone are shown." for No milestone, followed by "<n> beads match outside it." ("1 bead matches outside it." for one) WHEN n beads of the other milestones match the search and filters; and they SHALL offer "Show all milestones", which sets `milestone=all`, WHILE n is above 0, "Clear search" WHILE the search holds a character other than a space, "Clear filters" (REQ-UI-143) WHILE a filter other than the search and Milestone is active, and "Show closed" WHILE closed beads are not loaded (REQ-UI-026).
 
 #### Scenario: Hierarchy order
 - GIVEN a P2 root bead updated yesterday and a P1 root bead updated last week
@@ -57,6 +57,16 @@ The bead list SHALL show the loaded beads as an indented hierarchy as REQ-UI-041
 - GIVEN no bead matches
 - WHEN the list is shown
 - THEN it says no beads match
+
+#### Scenario: The milestone hides the matches
+- GIVEN project `alpha` whose current milestone `m2` is titled "Checkout v2", no bead of `m2` matching the search "loose", and one bead outside `m2` matching it
+- WHEN the List view is shown with `q=loose`
+- THEN it says "No beads match." and "Only milestone “Checkout v2” is shown. 1 bead matches outside it.", offers "Show all milestones", "Clear search" and "Show closed", and "Show all milestones" puts `milestone=all` in the URL and shows that bead
+
+#### Scenario: Nothing matches on the Board
+- GIVEN the Board of project `alpha`, whose current milestone `m2` is titled "Checkout v2", with "Show closed" on and a search that no bead of any milestone matches
+- WHEN it is shown
+- THEN it says "No beads match." above its columns and "Only milestone “Checkout v2” is shown." with no count of beads outside it, offers neither "Show all milestones" nor "Show closed", and "Clear search" brings the beads back
 
 ### REQ-UI-025: Search and filters
 The bead list SHALL offer a search box that matches the id, title and labels case-insensitively, and filters for status, priority, label, type, assignee, sprint and milestone (REQ-UI-104), SHALL combine distinct filter categories with AND, SHALL serialize multi-select filters (`status`, `priority`, `label`, `assignee`) as comma-separated values in the URL query (`q`, `status`, `priority`, `label`, `label_mode`, `type`, `assignee`, `sprint`, `milestone`), and SHALL restore them on page load.
@@ -218,7 +228,7 @@ The Beads page, and the Beads tab of a milestone page (REQ-MILESTONE-UI-018), SH
 - THEN the Graph view is shown and `epic` is ignored
 
 ### REQ-UI-031: Board columns
-The Board view SHALL show the columns Backlog (status `deferred`), Ready (`ready`), In Progress (status `in_progress` or `hooked`), Blocked (`blocked`) and Done (status `closed`), SHALL put a bead in Done when it is closed, else in Blocked when it is blocked (REQ-BEADS-021), else in the first of Backlog, Ready and In Progress that fits, SHALL leave out of the Board any bead that fits none, SHALL show in each column header its number of beads that are not prep tasks, followed by "+ <n> prep" when it holds <n> prep tasks (REQ-BEADS-002), SHALL order a column by priority and then by last update, newest first, and SHALL show each bead as a card as REQ-UI-065 describes.
+The Board view SHALL show the columns Backlog (status `deferred`), Ready (`ready`), In Progress (status `in_progress` or `hooked`), Blocked (`blocked`) and Done (status `closed`), SHALL put a bead in Done when it is closed, else in Blocked when it is blocked (REQ-BEADS-021), else in the first of Backlog, Ready and In Progress that fits, SHALL leave out of the Board any bead that fits none, SHALL show in each column header its number of beads that are not prep tasks, followed by "+ <n> prep" when it holds <n> prep tasks (REQ-BEADS-002), SHALL order a column by priority and then by last update, newest first, and SHALL show each bead as a card as REQ-UI-065 describes. Each column of the Board, and of the Focus view (REQ-UI-033), SHALL be at most as tall as the window less 12rem and never less than 18rem, or 60% of the window height under 768px, and SHALL scroll its cards inside itself; from 768px a column with no bead SHALL be 8rem wide and SHALL NOT grow, leaving the width to the columns that hold beads.
 
 #### Scenario: Placement
 - GIVEN a deferred bead, a ready bead, an in-progress bead, a blocked bead and a closed bead
@@ -249,6 +259,11 @@ The Board view SHALL show the columns Backlog (status `deferred`), Ready (`ready
 - GIVEN no bead is blocked
 - WHEN the Board is shown
 - THEN the Blocked column says "No beads"
+
+#### Scenario: Long column
+- GIVEN the Board in a window 1280px wide with 49 ready beads, 5 in progress, 17 blocked, and no deferred or closed bead
+- WHEN it is shown
+- THEN Backlog and Done are narrow, Ready, In Progress and Blocked are on the first line, no column is taller than the window, Ready scrolls its cards inside itself, and the page does not scroll
 
 ### REQ-UI-032: Done column
 The Done column SHALL show closed beads only while "Show closed" is on, ordered by closing time (`updated_at` when `closed_at` is absent) newest first, SHALL show the 20 most recent with the total, and SHALL offer "Show all N" to show every one and "Show latest 20" to go back.
@@ -442,7 +457,7 @@ WHEN a search or a filter is active, the List view SHALL show only the beads tha
 - THEN the epic under `m2` and its child task are shown, the other epic is not, and no milestone bead is shown (REQ-MILESTONE-UI-009)
 
 ### REQ-UI-044: List rows
-The List view SHALL show for each row an open/close control when it has children, its id in the monospace face shortened as REQ-UI-107 describes, its title as a link to `/beads/<project>/<id>` cut short with the full title as `title` and never narrower than 8rem while the row is at least 360px wide, its state as REQ-UI-064 describes, its type as REQ-UI-067 describes, `P<n>`, the indicators of REQ-UI-066, its assignee as REQ-UI-135 describes, up to three labels from 768px, and its last update as REQ-UI-131 describes, SHALL show for an epic with a track the strand of its tracks (REQ-UI-138, REQ-UI-130), SHALL show for an epic with prep tasks (REQ-BEADS-002) "Prep x/y", where x is its closed prep tasks and y all its prep tasks, SHALL show the word "Prep" (REQ-UI-140) on the row of a prep task, SHALL open only the root level at first unless branches were remembered (REQ-UI-074), SHALL open and close a branch when its control is used, SHALL offer "Expand all" and "Collapse all", SHALL show at most 2000 rows and say how many more are not shown, and SHALL draw a row on two lines under 768px.
+The List view SHALL show for each row an open/close control when it has children, its id in the monospace face shortened as REQ-UI-107 describes, its title as a link to `/beads/<project>/<id>` cut short with the full title as `title` and never narrower than 8rem while the row is at least 360px wide, its state as REQ-UI-064 describes, its type as REQ-UI-067 describes, `P<n>`, the indicators of REQ-UI-066, its assignee as REQ-UI-135 describes, up to three labels from 768px, and its last update as REQ-UI-131 describes, SHALL show for an epic with a track the strand of its tracks (REQ-UI-138, REQ-UI-130), SHALL show for an epic with prep tasks (REQ-BEADS-002) "Prep x/y", where x is its closed prep tasks and y all its prep tasks, SHALL show the word "Prep" (REQ-UI-140) on the row of a prep task, SHALL open only the root level at first unless branches were remembered (REQ-UI-074), SHALL open and close a branch when its control is used, SHALL offer "Expand all" and "Collapse all", SHALL show at most 2000 rows and say how many more are not shown, and SHALL draw a row on two lines under 768px. A row that shows no type SHALL keep its Type column empty, so that the priority, the indicators, the assignee and the last update of every row stand under their headings. WHERE a row shows its facts in columns, its title SHALL take at least half of the Title column, and its strand, "Prep x/y" and labels SHALL take a line of their own under the id.
 
 #### Scenario: Row content
 - GIVEN a blocked P1 bug assigned to alice with 2 comments
@@ -493,6 +508,16 @@ The List view SHALL show for each row an open/close control when it has children
 - GIVEN a bead with owner `lead@example.com` and no assignee
 - WHEN the List view is shown at 1440px
 - THEN its row shows "Unassigned" and not `lead@example.com`
+
+#### Scenario: Columns line up
+- GIVEN a P2 bug and a P2 task, both unassigned
+- WHEN the List view is shown at 1440px
+- THEN the bug's row shows "bug" under the heading Type, the task's row shows nothing there, and `P2`, "Unassigned" and the last update of both rows stand under the headings P, Assignee and Updated
+
+#### Scenario: Title before labels
+- GIVEN an epic with 9 tracks of which 3 are closed and the labels `area:backend`, `domain:auth` and `security`
+- WHEN the List view is shown at 1440px
+- THEN the first line of its row holds the id and the title, the title taking at least half of the Title column, and the strand, "3/9" and the labels are on a second line under the id
 
 ### REQ-UI-045: Selection and detail panel
 WHILE the window is 1024px wide or more and the user clicks a row, the List view SHALL select it, keep its id in the URL as `select`, mark it selected, and show the bead in a panel beside the list with the content of the bead page (fields, text sections, relations and the discussion), without the breadcrumb and with an "Open page" link to `/beads/<project>/<id>`, SHALL show no panel while nothing is selected, the list then taking the full width, SHALL offer in the panel a button "Close details" that clears the selection, SHALL clear the selection on Escape when focus is not in a text field, and after clearing it SHALL hide the panel and move focus to the row that was selected, SHALL keep showing a selected bead that is not in the current list together with the note "Not in the current list", SHALL stay in view and scroll on its own as REQ-UI-078 describes, and a reload SHALL restore the selection, and WHILE the window is narrower than 1024px a click on a row SHALL open the bead page.
@@ -2936,7 +2961,7 @@ Source: `assets/2026-11-22/index.html#beads`, `assets/2026-11-22/beads-light.png
 - THEN the search box has no `kbd` hint
 
 ### REQ-UI-147: One click rule in the Beads views
-In the List, Board, Focus, Graph and Lanes views, on the Beads page, on the Beads tab of a milestone page and on the Graph and Lanes tabs of an epic page, the frontend SHALL treat a row, card or node alike: WHILE the window is 1024px wide or more, a click on the item SHALL select it, keeping its id in the URL as `select` without adding a history entry, and show its details panel (REQ-UI-148), and a click on the selected item SHALL keep it selected; WHILE the window is narrower than 1024px, a click on the item SHALL open its bead page, remembering the place for the Back button (REQ-UI-127); a click on the title link of a row or card SHALL open the bead page at every width; a double click on the item outside its controls SHALL open the bead page; and a click on the open/close control of a row, or on another control inside an item, SHALL do only that control's action. WHEN the user presses `Enter` on a focused item, the frontend SHALL select the item WHILE it is not selected and the window is 1024px wide or more, and SHALL open its bead page otherwise. WHEN the user presses Escape while an item is selected and focus is not in a text field, the frontend SHALL clear the selection as REQ-UI-148 describes and move focus to that item.
+In the List, Board, Focus, Graph and Lanes views, on the Beads page, on the Beads tab of a milestone page and on the Graph and Lanes tabs of an epic page, the frontend SHALL treat a row, card or node alike: WHILE the window is 1024px wide or more, a click on the item SHALL select it, keeping its id in the URL as `select` without adding a history entry, and show its details panel (REQ-UI-148), and a click on the selected item SHALL keep it selected; WHILE the window is narrower than 1024px, a click on the item SHALL open its bead page, remembering the place for the Back button (REQ-UI-127); a click on the title link of a row or card SHALL open the bead page at every width; a double click on the item outside its controls SHALL open the bead page; and a click on the open/close control of a row, or on another control inside an item, SHALL do only that control's action. WHEN the user presses `Enter` on a focused item, the frontend SHALL select the item WHILE it is not selected and the window is 1024px wide or more, and SHALL open its bead page otherwise. WHEN the user presses Escape while an item is selected and focus is not in a text field, the frontend SHALL clear the selection as REQ-UI-148 describes and move focus to that item. The row or card SHALL be the only stop of its item in the tab order: its title link and its open/close control SHALL stay out of it, `Enter` choosing the item as above and Right and Left opening and closing a branch (REQ-UI-046). A click on the line of the title outside the title link SHALL be a click on the item.
 
 #### Scenario: Select a card
 - GIVEN the Board in a window 1280px wide
@@ -2987,6 +3012,16 @@ In the List, Board, Focus, Graph and Lanes views, on the Beads page, on the Bead
 - GIVEN the Lanes tab of epic `ex-e12` in a window 1440px wide
 - WHEN the user clicks the card of `ex-e12.2`, then double-clicks it
 - THEN the click puts `select=ex-e12.2` in the URL and shows its panel, and the double click opens the bead page of `ex-e12.2`
+
+#### Scenario: One tab stop per row
+- GIVEN the List view in a window 1280px wide with the open epic `e-1` and its task, and the focus on "Collapse all"
+- WHEN the user presses Tab twice
+- THEN the first Tab puts the focus on a row of the tree and the second moves it out of the tree, past every title link and open/close control
+
+#### Scenario: Click beside the title
+- GIVEN the Board in a window 1280px wide where the card of `t-1` has a title shorter than its line
+- WHEN the user clicks that line to the right of the title link
+- THEN the URL has `select=t-1` and the bead page of `t-1` is not shown
 
 ### REQ-UI-148: Details panel in every Beads view
 WHILE the window is 1024px wide or more and `select` names a bead, the List, Board, Focus, Graph and Lanes views SHALL show the details panel of REQ-UI-045 (the embedded bead page with "Open page" and "Close details" and without the breadcrumb) as a column beside the view that stays in view and scrolls on its own (REQ-UI-078): the List view takes three fifths of the width and the panel two fifths, and the Graph, Lanes, Board and Focus views take two thirds and the panel one third, the columns of the Board and Focus views wrapping in the width left. WHILE the window is narrower than 1024px, no view SHALL show the panel. "Close details" and Escape SHALL clear the selection, removing `select` in the List, Board and Focus views and setting `select=none` in the Graph and Lanes views (REQ-UI-051), and SHALL move focus to the item that was selected. The frontend SHALL keep `select` when the user changes view, `select=none` becoming no `select`, and WHILE the selected bead is not drawn in the current view, the panel SHALL show it with the note "Not in the current list". The selected row, card or node SHALL show the identity wash and bar of REQ-UI-141. IF the bead cannot be loaded, THEN the panel SHALL show the error of REQ-UI-029 inside itself and the view SHALL stay as it is.
