@@ -89,7 +89,8 @@ function Chart({ project, list, groups, zoom, showClosed }: { project: string; l
     if (scroller.current !== null) scroller.current.scrollLeft = opening === null ? Math.max(0, todayX - TODAY_MARGIN) : xOfDay(opening, first, dayWidth);
   });
   // REQ-MILESTONE-UI-036: the active kick-off at the left edge (else today near it) when the Timeline opens, the zoom changes, closed history moves the axis, or the frame is first measured
-  useLayoutEffect(() => scrollToOpening(), [zoom, showClosed, frame > 0]);
+  const measured = frame > 0;
+  useLayoutEffect(() => scrollToOpening(), [zoom, showClosed, measured]);
 
   const days = Array.from({ length: last - first + 1 }, (_, n) => first + n);
   return (
