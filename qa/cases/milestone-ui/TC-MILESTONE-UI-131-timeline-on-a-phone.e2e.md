@@ -1,6 +1,6 @@
 # TC-MILESTONE-UI-131: Timeline on a phone
 
-- **REQ:** REQ-MILESTONE-UI-036@08976195
+- **REQ:** REQ-MILESTONE-UI-036@f4707ee6
 - **Priority:** high
 
 **Preconditions:**
