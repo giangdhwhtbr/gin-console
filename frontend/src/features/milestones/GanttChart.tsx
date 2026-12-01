@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, FileCheck } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState, type RefObject, type UIEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type UIEvent } from "react";
 import { Link } from "@/app/Link";
 import { Button } from "@/components/ui/button";
 import type { BeadKind, BeadSummary } from "@/features/beads/api";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import type { MilestoneDetail } from "./api";
 import { CopyCommand } from "./CopyCommand";
 import { plural, weekday } from "./format";
+import { useWidth } from "./useWidth";
 import {
   axisOf,
   BAR_TOP,
@@ -75,7 +76,6 @@ const ZOOMS = [
   { value: "2w", label: "2 weeks" },
   { value: "all", label: "Whole milestone" },
 ] as const;
-const DEFAULT_WIDTH = 960; // until the first measure, and in tests, which have no layout
 const TAIL_ROOM = 90;
 const MIN_TAIL = 24;
 const NO_KINDS: ReadonlyMap<string, BeadKind> = new Map();
@@ -103,21 +103,6 @@ export function GanttChart(props: Props) {
     );
   }
   return <Chart {...props} />;
-}
-
-/** The scroller's width, followed with a ResizeObserver where the browser has one. */
-function useWidth(ref: RefObject<HTMLElement | null>) {
-  const [width, setWidth] = useState(DEFAULT_WIDTH);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el === null || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      if (el.clientWidth > 0) setWidth(el.clientWidth);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [ref]);
-  return width;
 }
 
 function Chart({ project, plan, preview, zoom, onZoom, childBeads, kinds = NO_KINDS, epicBeads = NO_EPIC_BEADS }: Props) {

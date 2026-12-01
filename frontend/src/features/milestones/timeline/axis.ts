@@ -6,7 +6,7 @@ import { monthName, plural } from "../format";
 /** REQ-MILESTONE-UI-036: how much of the axis one screen row shows; Months unless the URL says otherwise. */
 export type Zoom = "weeks" | "months" | "quarters";
 export const zoomOf = (param: string | null): Zoom => (param === "weeks" || param === "quarters" ? param : "months");
-/** Pixels per calendar day. */
+/** The least pixels per calendar day: the width of a day on each zoom when the axis is wider than its frame. */
 export const DAY_WIDTH: Record<Zoom, number> = { weeks: 24, months: 6, quarters: 2 };
 
 export type Bar = { from: string; to: string };
@@ -207,5 +207,17 @@ export function ticksOf(zoom: Zoom, first: number, last: number): Tick[] {
   return [{ day: first, label: quarterLabel(year, month) }, ...monthStarts(first, last, 3).map((m) => ({ day: m.day, label: quarterLabel(m.year, m.month) }))];
 }
 
+/** REQ-MILESTONE-UI-036: pixels per day: the zoom's width, or wider when `days` would not fill `frame` (the axis beside the labels); the zoom's width while `frame` is unknown (0). */
+export const dayWidthOf = (zoom: Zoom, days: number, frame: number): number => Math.max(DAY_WIDTH[zoom], frame / days);
+
+/** REQ-MILESTONE-UI-036: the day the Timeline opens at: the earliest `kickoff` (else `start`) of the active milestones, or null. */
+export function openingDayOf(list: MilestoneList): number | null {
+  const days = list.milestones.flatMap((m) => {
+    const iso = m.kickoff ?? m.start;
+    return m.status === "active" && iso !== null ? [dayOf(iso)] : [];
+  });
+  return days.length === 0 ? null : Math.min(...days);
+}
+
 /** The x of the start of `day` on the axis, in pixels. */
-export const xOfDay = (day: number, first: number, zoom: Zoom): number => (day - first) * DAY_WIDTH[zoom];
+export const xOfDay = (day: number, first: number, dayWidth: number): number => (day - first) * dayWidth;

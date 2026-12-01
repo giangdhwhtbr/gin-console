@@ -125,8 +125,9 @@ describe("ProjectTimeline", () => {
     expect(container.querySelectorAll("[data-weekend]")).toHaveLength(0);
   });
 
-  it("REQ-MILESTONE-UI-036 lines and chips for today and the deadline; opens with today near the left edge", () => {
+  it("REQ-MILESTONE-UI-036 lines and chips for today and the deadline; opens with today near the left edge without an active milestone", () => {
     const data = withEpics(e13);
+    data.milestones = [{ ...m2, status: "planned" }];
     data.forecast = forecast({ ...data.forecast, deadline: "2026-12-11" });
     const { container } = show(data);
     const today = container.querySelector<HTMLElement>('[data-line="today"]') as HTMLElement;
@@ -137,6 +138,16 @@ describe("ProjectTimeline", () => {
     expect(within(header).getByText("Today")).toBeInTheDocument();
     expect(within(header).getByText("Deadline")).toBeInTheDocument();
     expect(chart(container).scrollLeft).toBe(10 * 6 - 40);
+  });
+
+  it("REQ-MILESTONE-UI-036 opens at the active milestone's kick-off, and again on zoom change", () => {
+    const data = withEpics(e13);
+    data.milestones = [{ ...m2, kickoff: "2026-11-20" }];
+    const props = { project: "alpha", list: data, showClosed: false, onZoom: vi.fn(), onShowClosed: vi.fn() };
+    const { container, rerender } = render(<ProjectTimeline {...props} zoom="months" />);
+    expect(chart(container).scrollLeft).toBe(4 * 6); // 20 Nov, 4 days after 16 Nov
+    rerender(<ProjectTimeline {...props} zoom="quarters" />);
+    expect(chart(container).scrollLeft).toBe(4 * 2);
   });
 
   it("REQ-MILESTONE-UI-036 a deadline before the axis draws no line and no chip", () => {

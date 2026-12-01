@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayOf } from "../gantt";
 import { closedEpic, entry, forecast, forecastEpic, forecastMilestone, list } from "../milestoneFixtures";
-import { DAY_WIDTH, spanOf, ticksOf, timelineGroups, xOfDay, zoomOf, type EpicRow, type Group } from "./axis";
+import { DAY_WIDTH, dayWidthOf, openingDayOf, spanOf, ticksOf, timelineGroups, xOfDay, zoomOf, type EpicRow, type Group } from "./axis";
 
 const ids = (groups: Group[]) => groups.map((g) => (g.kind === "none" ? "none" : g.id));
 const rowsOf = (groups: Group[], id: string): EpicRow[] => groups.find((g) => (g.kind === "none" ? id === "none" : g.id === id))?.epics ?? [];
@@ -262,10 +262,32 @@ describe("zoom and axis", () => {
 
   it("REQ-MILESTONE-UI-036 xOfDay: one equal step per day from the first day", () => {
     const first = dayOf("2026-11-26");
-    expect(xOfDay(first, first, "months")).toBe(0);
-    expect(xOfDay(dayOf("2026-12-11"), first, "months")).toBe(15 * 6);
-    expect(xOfDay(dayOf("2026-12-11"), first, "weeks")).toBe(15 * 24);
-    expect(xOfDay(dayOf("2026-12-11"), first, "quarters")).toBe(15 * 2);
+    expect(xOfDay(first, first, 6)).toBe(0);
+    expect(xOfDay(dayOf("2026-12-11"), first, 6)).toBe(15 * 6);
+    expect(xOfDay(dayOf("2026-12-11"), first, 24)).toBe(15 * 24);
+    expect(xOfDay(dayOf("2026-12-11"), first, 2.5)).toBe(15 * 2.5);
+  });
+
+  it("REQ-MILESTONE-UI-036 dayWidthOf: a short project fills the frame on Quarters and Months", () => {
+    expect(dayWidthOf("quarters", 150, 800)).toBe(800 / 150);
+    expect(dayWidthOf("months", 100, 800)).toBe(8); // 150 days on Months is 900px at the floor: wider than the frame, no fill
+  });
+
+  it("REQ-MILESTONE-UI-036 dayWidthOf: a long project keeps the zoom's day width", () => {
+    expect(dayWidthOf("months", 400, 800)).toBe(6);
+  });
+
+  it("REQ-MILESTONE-UI-036 dayWidthOf: an unknown frame keeps the floor", () => {
+    expect([dayWidthOf("weeks", 150, 0), dayWidthOf("months", 150, 0), dayWidthOf("quarters", 150, 0)]).toEqual([24, 6, 2]);
+  });
+
+  it("REQ-MILESTONE-UI-036 openingDayOf: the kick-off of the earliest active milestone, else its start, else null", () => {
+    const dayOfKickoff = openingDayOf(list([entry("a", { status: "active", start: "2026-11-16", kickoff: "2026-11-10" })]));
+    expect(dayOfKickoff).toBe(dayOf("2026-11-10"));
+    expect(openingDayOf(list([entry("a", { status: "active", start: "2026-11-16", kickoff: null })]))).toBe(dayOf("2026-11-16"));
+    const two = [entry("a", { status: "active", start: "2026-12-01" }), entry("b", { status: "active", start: "2026-11-16" })];
+    expect(openingDayOf(list(two))).toBe(dayOf("2026-11-16"));
+    expect(openingDayOf(list([entry("a", { status: "planned", start: "2026-11-16" })]))).toBeNull();
   });
 
   const labels = (zoom: "weeks" | "months" | "quarters", from: string, to: string) => ticksOf(zoom, dayOf(from), dayOf(to)).map((t) => t.label);

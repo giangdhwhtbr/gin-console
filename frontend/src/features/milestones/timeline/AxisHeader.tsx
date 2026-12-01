@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { markerSides } from "../gantt";
-import { DAY_WIDTH, ticksOf, xOfDay, type Zoom } from "./axis";
+import { ticksOf, xOfDay, type Zoom } from "./axis";
 
 export const AXIS_HEADER_HEIGHT = 44;
 const CHAR_WIDTH = 7; // text-xs, an estimate: tabular digits and capitals run wider than the average
@@ -8,6 +8,7 @@ const LABEL_PADDING = 8;
 
 type Props = {
   zoom: Zoom;
+  dayWidth: number;
   first: number;
   last: number;
   label: number;
@@ -18,8 +19,8 @@ type Props = {
 };
 
 /** The tick labels, leaving out one that would run into the next (a month or quarter ends a few days after `first`). */
-function fittingTicks(zoom: Zoom, first: number, last: number) {
-  const ticks = ticksOf(zoom, first, last).map((tick) => ({ ...tick, x: xOfDay(tick.day, first, zoom) }));
+function fittingTicks(zoom: Zoom, dayWidth: number, first: number, last: number) {
+  const ticks = ticksOf(zoom, first, last).map((tick) => ({ ...tick, x: xOfDay(tick.day, first, dayWidth) }));
   return ticks.filter((tick, index) => {
     const next = ticks[index + 1];
     return next === undefined || tick.x + tick.label.length * CHAR_WIDTH + LABEL_PADDING <= next.x;
@@ -27,15 +28,15 @@ function fittingTicks(zoom: Zoom, first: number, last: number) {
 }
 
 /** REQ-MILESTONE-UI-036: the axis header: tick labels, and the Today and Deadline chips on a row of their own so that they cover no label. */
-export function AxisHeader({ zoom, first, last, label, todayX, deadlineX }: Props) {
-  const width = (last - first + 1) * DAY_WIDTH[zoom];
+export function AxisHeader({ zoom, dayWidth, first, last, label, todayX, deadlineX }: Props) {
+  const width = (last - first + 1) * dayWidth;
   const sides = markerSides(todayX, deadlineX ?? Number.NEGATIVE_INFINITY, width);
   const chip = (side: "left" | "right") => (side === "right" ? "ml-1" : "right-full mr-1");
   return (
     <div aria-hidden data-testid="axis-header" className="relative flex border-b text-xs text-muted-foreground">
       <div className="sticky left-0 z-10 flex-none bg-card" style={{ width: label }} />
       <div className="relative flex-none overflow-hidden" style={{ width, height: AXIS_HEADER_HEIGHT }}>
-        {fittingTicks(zoom, first, last).map((tick) => (
+        {fittingTicks(zoom, dayWidth, first, last).map((tick) => (
           <span key={tick.day} className="absolute top-1 whitespace-nowrap pl-1 font-medium tabular-nums text-foreground" style={{ left: tick.x }}>
             {tick.label}
           </span>

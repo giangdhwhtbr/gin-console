@@ -10,8 +10,9 @@ import { dayOf, isWeekend } from "../gantt";
 import { MilestoneStatus } from "../MilestoneStatus";
 import { usePan } from "../usePan";
 import { useLabelWidth } from "../useLabelWidth";
+import { useWidth } from "../useWidth";
 import { AXIS_HEADER_HEIGHT, AxisHeader } from "./AxisHeader";
-import { DAY_WIDTH, spanOf, ticksOf, timelineGroups, xOfDay, type Bar, type EpicRow, type Group, type Zoom } from "./axis";
+import { dayWidthOf, openingDayOf, spanOf, ticksOf, timelineGroups, xOfDay, type Bar, type EpicRow, type Group, type Zoom } from "./axis";
 
 const ZOOMS: { value: Zoom; label: string }[] = [
   { value: "weeks", label: "Weeks" },
@@ -74,30 +75,32 @@ function Chart({ project, list, groups, zoom, showClosed }: { project: string; l
   const scroller = useRef<HTMLDivElement>(null);
   usePan(scroller);
   const { first, last } = spanOf(groups, list.forecast, list.today);
-  const dayWidth = DAY_WIDTH[zoom];
+  const frame = Math.max(0, useWidth(scroller, 0) - label);
+  const dayWidth = dayWidthOf(zoom, last - first + 1, frame);
   const width = (last - first + 1) * dayWidth;
-  const todayX = xOfDay(dayOf(list.today), first, zoom);
+  const todayX = xOfDay(dayOf(list.today), first, dayWidth);
   const deadline = list.forecast?.deadline ?? null;
-  const deadlineX = deadline === null ? null : xOfDay(dayOf(deadline), first, zoom);
+  const deadlineX = deadline === null ? null : xOfDay(dayOf(deadline), first, dayWidth);
   // a deadline before the first day of the axis has no place on it, so no line is drawn (never clamped)
   const shownDeadlineX = deadlineX !== null && deadlineX >= 0 ? deadlineX : null;
 
-  const scrollToToday = useEffectEvent(() => {
-    if (scroller.current !== null) scroller.current.scrollLeft = Math.max(0, todayX - TODAY_MARGIN);
+  const opening = openingDayOf(list);
+  const scrollToOpening = useEffectEvent(() => {
+    if (scroller.current !== null) scroller.current.scrollLeft = opening === null ? Math.max(0, todayX - TODAY_MARGIN) : xOfDay(opening, first, dayWidth);
   });
-  // REQ-MILESTONE-UI-036: today near the left edge when the Timeline opens, the zoom changes, or closed history moves the axis
-  useLayoutEffect(() => scrollToToday(), [zoom, showClosed]);
+  // REQ-MILESTONE-UI-036: the active kick-off at the left edge (else today near it) when the Timeline opens, the zoom changes, closed history moves the axis, or the frame is first measured
+  useLayoutEffect(() => scrollToOpening(), [zoom, showClosed, frame > 0]);
 
   const days = Array.from({ length: last - first + 1 }, (_, n) => first + n);
   return (
     <div ref={scroller} data-scroller className="overflow-x-auto">
       <div className="relative" style={{ width: label + width }}>
-        <AxisHeader zoom={zoom} first={first} last={last} label={label} todayX={todayX} deadlineX={shownDeadlineX} />
-        <Backdrop zoom={zoom} first={first} last={last} label={label} width={width} days={days} />
+        <AxisHeader zoom={zoom} dayWidth={dayWidth} first={first} last={last} label={label} todayX={todayX} deadlineX={shownDeadlineX} />
+        <Backdrop zoom={zoom} dayWidth={dayWidth} first={first} last={last} label={label} width={width} days={days} />
         <ul className="relative flex flex-col">
           {groups.map((group) => (
             <li key={group.kind === "milestone" ? group.id : "none"} className="border-b last:border-b-0">
-              <GroupRows project={project} group={group} first={first} zoom={zoom} label={label} width={width} today={list.today} />
+              <GroupRows project={project} group={group} first={first} dayWidth={dayWidth} label={label} width={width} today={list.today} />
             </li>
           ))}
         </ul>
@@ -111,21 +114,21 @@ function Chart({ project, list, groups, zoom, showClosed }: { project: string; l
 }
 
 /** The shading of weekends (Weeks only) and a faint line at each tick, under the bars. */
-function Backdrop({ zoom, first, last, label, width, days }: { zoom: Zoom; first: number; last: number; label: number; width: number; days: number[] }) {
+function Backdrop({ zoom, dayWidth, first, last, label, width, days }: { zoom: Zoom; dayWidth: number; first: number; last: number; label: number; width: number; days: number[] }) {
   return (
     <div aria-hidden className="pointer-events-none absolute bottom-0" style={{ left: label, width, top: AXIS_HEADER_HEIGHT }}>
       {zoom === "weeks" &&
         days
           .filter(isWeekend)
-          .map((day) => <div key={day} data-weekend className="absolute inset-y-0 bg-muted/60" style={{ left: xOfDay(day, first, zoom), width: DAY_WIDTH[zoom] }} />)}
+          .map((day) => <div key={day} data-weekend className="absolute inset-y-0 bg-muted/60" style={{ left: xOfDay(day, first, dayWidth), width: dayWidth }} />)}
       {ticksOf(zoom, first, last).map((tick) => (
-        <div key={tick.day} className="absolute inset-y-0 border-l border-border/60" style={{ left: xOfDay(tick.day, first, zoom) }} />
+        <div key={tick.day} className="absolute inset-y-0 border-l border-border/60" style={{ left: xOfDay(tick.day, first, dayWidth) }} />
       ))}
     </div>
   );
 }
 
-type RowProps = { project: string; first: number; zoom: Zoom; label: number; width: number; today: string };
+type RowProps = { project: string; first: number; dayWidth: number; label: number; width: number; today: string };
 
 function GroupRows({ project, group, ...axis }: RowProps & { group: Group }) {
   return (
@@ -165,13 +168,13 @@ function Line({ label, width, heading = false, children, track }: { label: numbe
 }
 
 const centered = { top: "50%", height: BAR_HEIGHT, marginTop: -BAR_HEIGHT / 2 } as const;
-const blockOf = (bar: Bar, first: number, zoom: Zoom) => ({
-  left: xOfDay(dayOf(bar.from), first, zoom),
-  width: Math.max(2, (dayOf(bar.to) - dayOf(bar.from) + 1) * DAY_WIDTH[zoom]),
+const blockOf = (bar: Bar, first: number, dayWidth: number) => ({
+  left: xOfDay(dayOf(bar.from), first, dayWidth),
+  width: Math.max(2, (dayOf(bar.to) - dayOf(bar.from) + 1) * dayWidth),
   ...centered,
 });
 
-function MilestoneRow({ project, group, first, zoom, label, width, today }: RowProps & { group: Extract<Group, { kind: "milestone" }> }) {
+function MilestoneRow({ project, group, first, dayWidth, label, width, today }: RowProps & { group: Extract<Group, { kind: "milestone" }> }) {
   const closed = group.status === "closed";
   return (
     <Line
@@ -181,14 +184,14 @@ function MilestoneRow({ project, group, first, zoom, label, width, today }: RowP
       track={
         <>
           {group.window !== null && (
-            <div data-bar="milestone" className={cn("absolute rounded-sm", closed ? "bg-state-done/50" : "bg-identity/40")} style={blockOf(group.window, first, zoom)} />
+            <div data-bar="milestone" className={cn("absolute rounded-sm", closed ? "bg-state-done/50" : "bg-identity/40")} style={blockOf(group.window, first, dayWidth)} />
           )}
           {group.overrun !== null && (
             <div
               data-overrun
               title="Past the milestone's end: the forecast finish"
               className="absolute rounded-sm"
-              style={{ ...blockOf(group.overrun, first, zoom), backgroundImage: "repeating-linear-gradient(45deg, var(--state-blocked) 0 2px, transparent 2px 6px)" }}
+              style={{ ...blockOf(group.overrun, first, dayWidth), backgroundImage: "repeating-linear-gradient(45deg, var(--state-blocked) 0 2px, transparent 2px 6px)" }}
             />
           )}
         </>
@@ -208,7 +211,7 @@ function MilestoneRow({ project, group, first, zoom, label, width, today }: RowP
   );
 }
 
-function EpicLine({ project, epic, first, zoom, label, width }: RowProps & { epic: EpicRow }) {
+function EpicLine({ project, epic, first, dayWidth, label, width }: RowProps & { epic: EpicRow }) {
   return (
     <Line
       label={label}
@@ -218,7 +221,7 @@ function EpicLine({ project, epic, first, zoom, label, width }: RowProps & { epi
           aria-label={epic.label}
           data-assumed={epic.assumed ? "" : undefined}
           className={cn("absolute rounded-full", fillOf(epic.status), epic.assumed && "border-[1.5px] border-dashed border-foreground")}
-          style={blockOf(epic.bar, first, zoom)}
+          style={blockOf(epic.bar, first, dayWidth)}
         />
       }
     >
