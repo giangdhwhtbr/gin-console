@@ -269,8 +269,8 @@ describe("zoom and axis", () => {
   });
 
   it("REQ-MILESTONE-UI-036 dayWidthOf: a short project fills the frame on Quarters and Months", () => {
-    expect(dayWidthOf("quarters", 150, 800)).toBe(800 / 150);
-    expect(dayWidthOf("months", 100, 800)).toBe(8); // 150 days on Months is 900px at the floor: wider than the frame, no fill
+    expect(dayWidthOf("quarters", 120, 800)).toBe(800 / 120);
+    expect(dayWidthOf("months", 120, 800)).toBe(800 / 120);
   });
 
   it("REQ-MILESTONE-UI-036 dayWidthOf: a long project keeps the zoom's day width", () => {

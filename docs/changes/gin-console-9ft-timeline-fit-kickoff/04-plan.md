@@ -96,7 +96,7 @@ execution_strategy:
     // AxisHeader props: `dayWidth: number` added; `zoom` kept for the tick labels
     ```
 - **Tests**:
-  - `axis.test.ts` "REQ-MILESTONE-UI-036 dayWidthOf: a short project fills the frame on Quarters and Months" — 150 days, frame 800 → 800/150 for both.
+  - `axis.test.ts` "REQ-MILESTONE-UI-036 dayWidthOf: a short project fills the frame on Quarters and Months" — 120 days, frame 800 → 800/120 for both (150 days on Months is 900px at the 6px floor, wider than the frame).
   - `axis.test.ts` "REQ-MILESTONE-UI-036 dayWidthOf: a long project keeps the zoom's day width" — 400 days, frame 800, Months → 6.
   - `axis.test.ts` "REQ-MILESTONE-UI-036 dayWidthOf: an unknown frame keeps the floor" — frame 0 → 24, 6, 2.
   - `axis.test.ts` "REQ-MILESTONE-UI-036 openingDayOf" — active with kickoff → kickoff; active without kickoff → start; two active → earliest; none active → null.

@@ -35,9 +35,9 @@ The Timeline SHALL draw a calendar axis, one equal step per day, that spans from
 - THEN the header reads "21 Dec", "28 Dec", "4 Jan" and "11 Jan", and the weekends are shaded
 
 #### Scenario: A short project fills the frame
-- GIVEN a Timeline whose axis spans 150 days and a frame 800px wide beside the labels
+- GIVEN a Timeline whose axis spans 120 days and a frame 800px wide beside the labels
 - WHEN it is shown on Quarters, then on Months
-- THEN on both a day is 800/150px wide, the axis ends at the right edge of the frame, and there is nothing to scroll
+- THEN on both a day is 800/120px wide, the axis ends at the right edge of the frame, and there is nothing to scroll
 
 #### Scenario: A long project keeps the zoom's day width
 - GIVEN a Timeline whose axis spans 400 days and a frame 800px wide beside the labels
