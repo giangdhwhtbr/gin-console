@@ -208,11 +208,13 @@ describe("Layout", () => {
     await waitFor(() => expect(within(nav()).getByRole("link", { name: "Beads" })).toHaveAttribute("href", "/beads?project=beta"));
   });
 
-  it("REQ-UI-062 the seven links share the phone bar and each is at least 44px tall", () => {
+  it("REQ-UI-062 the phone bar links and More button share the bar and each is at least 44px tall", () => {
     open("/");
     const links = within(nav()).getAllByRole("link");
     expect(links).toHaveLength(7);
-    for (const link of links) expect(link).toHaveClass("flex-1", "min-h-16"); // 64px tall, a seventh of 360px is 51px wide
+    for (const link of links) expect(link).toHaveClass("flex-1", "min-h-[52px]");
+    const more = within(nav()).getByRole("button", { name: "More" });
+    expect(more).toHaveClass("flex-1", "min-h-[52px]");
   });
 
   it("REQ-UI-062 offers the theme control", () => {
@@ -453,5 +455,104 @@ describe("Layout", () => {
     expect(brand).not.toBeNull();
     const beads = Array.from(brand?.parentElement?.querySelectorAll("circle") ?? []).map((c) => c.getAttribute("class"));
     expect(beads).toEqual(["fill-state-done", "fill-state-progress", "fill-card stroke-state-ready"]);
+  });
+
+  describe("phone compact chrome and More overflow", () => {
+    const moreButton = () => within(nav()).getByRole("button", { name: "More" });
+    const morePopup = () => screen.queryByRole("dialog", { name: "More" });
+
+    it("phone bottom bar shows four primary links and More button, hiding overflow links below md (REQ-UI-055 REQ-UI-056)", () => {
+      open("/");
+      const links = within(nav()).getAllByRole("link");
+      expect(links).toHaveLength(7);
+      for (const link of links.slice(0, 4)) {
+        expect(link).toHaveClass("flex");
+        expect(link).not.toHaveClass("hidden");
+      }
+      for (const link of links.slice(4)) {
+        expect(link).toHaveClass("hidden", "md:flex");
+        expect(link).not.toHaveClass("flex");
+      }
+      expect(moreButton()).toHaveClass("flex", "md:hidden");
+    });
+
+    it("opening More shows Requirements, Tests and Reports with full labels and current project query (REQ-UI-055 REQ-UI-056)", async () => {
+      open("/beads?project=beta");
+      await screen.findByRole("button", { name: "Project: beta" });
+      await userEvent.click(moreButton());
+      const popup = screen.getByRole("dialog", { name: "More" });
+      const items = within(popup).getAllByRole("link");
+      expect(items.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+        ["Requirements", "/requirements?project=beta"],
+        ["Tests", "/tests?project=beta"],
+        ["Reports", "/reports/status?project=beta"],
+      ]);
+      for (const item of items) expect(item).toHaveClass("min-h-11");
+    });
+
+    it("phone header is compact 48px and main content keeps bottom clearance (REQ-UI-056)", () => {
+      open("/");
+      expect(screen.getByRole("banner")).toHaveClass("h-12", "md:hidden");
+      expect(screen.getByRole("main")).toHaveClass("pb-[calc(4.25rem+env(safe-area-inset-bottom))]");
+    });
+
+    it("dismissing More with Escape or outside click closes it without navigating (REQ-UI-056)", async () => {
+      open("/beads?project=alpha");
+      await userEvent.click(moreButton());
+      expect(morePopup()).not.toBeNull();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(morePopup()).toBeNull());
+      expect(window.location.pathname + window.location.search).toBe("/beads?project=alpha");
+
+      await userEvent.click(moreButton());
+      expect(morePopup()).not.toBeNull();
+      await userEvent.click(screen.getByRole("main"));
+      await waitFor(() => expect(morePopup()).toBeNull());
+      expect(window.location.pathname + window.location.search).toBe("/beads?project=alpha");
+    });
+
+    it("choosing a folded link from More navigates, closes the menu, and highlights More (REQ-UI-057)", async () => {
+      open("/beads?project=beta");
+      await screen.findByRole("button", { name: "Project: beta" });
+      expect(moreButton()).not.toHaveAttribute("data-active");
+
+      await userEvent.click(moreButton());
+      const popup = screen.getByRole("dialog", { name: "More" });
+      await userEvent.click(within(popup).getByRole("link", { name: "Tests" }));
+
+      expect(window.location.pathname + window.location.search).toBe("/tests?project=beta");
+      await waitFor(() => expect(morePopup()).toBeNull());
+      expect(moreButton()).toHaveAttribute("data-active", "true");
+    });
+
+    it.each<[string, Parameters<typeof rememberOrigin> | null, string]>([
+      ["/requirements/matrix?project=alpha", null, "Requirements"],
+      ["/tests?project=alpha", null, "Tests"],
+      ["/reports/delivery?project=alpha", null, "Reports"],
+      ["/beads/alpha/a-1", ["requirements", "/requirements/matrix", "?project=alpha", "alpha"], "Requirements"],
+      ["/beads/alpha/a-1", ["reports", "/reports/status", "?project=alpha", "alpha"], "Reports"],
+    ])(
+      "More button highlights and marks matching folded link on %s (REQ-UI-057)",
+      async (path, from, expectedLabel) => {
+        if (from !== null) rememberOrigin(...from);
+        open(path);
+        expect(moreButton()).toHaveAttribute("data-active", "true");
+        await userEvent.click(moreButton());
+        const popup = screen.getByRole("dialog", { name: "More" });
+        const current = within(popup)
+          .getAllByRole("link")
+          .filter((link) => link.getAttribute("aria-current") === "page")
+          .map((link) => link.textContent);
+        expect(current).toEqual([expectedLabel]);
+      },
+    );
+
+    it.each(["/", "/beads", "/my-tasks", "/milestones", "/sessions/alpha/s-1", "/nowhere"])(
+      "More button is not highlighted on primary or retired route %s (REQ-UI-057)",
+      (path) => {
+        open(path);
+        expect(moreButton()).not.toHaveAttribute("data-active");
+      },
+    );
   });
 });

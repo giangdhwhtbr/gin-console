@@ -1,4 +1,5 @@
-import { ChartColumn, FileCheck, FlaskConical, Flag, House, ListChecks, LogOut, PanelLeftClose, PanelLeftOpen, TriangleAlert, UserCheck } from "lucide-react";
+import { Popover } from "@base-ui/react/popover";
+import { ChartColumn, Ellipsis, FileCheck, FlaskConical, Flag, House, ListChecks, LogOut, PanelLeftClose, PanelLeftOpen, TriangleAlert, UserCheck } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { useSections } from "@/features/reports/sectionStore";
 import { useRequirementSections } from "@/features/requirements/sectionStore";
@@ -29,17 +30,20 @@ type Place = { path: string; from: OriginKind | null };
 const isReports = (path: string) => path === "/reports" || path.startsWith("/reports/");
 const isRequirements = (path: string) => path === "/requirements" || path.startsWith("/requirements/");
 const NAV = [
-  { to: () => "/", label: "Overview", short: null, icon: House, current: ({ path, from }: Place) => path === "/" || from === "overview" },
-  { to: (project: string) => projectHref("/beads", project), label: "Beads", short: null, icon: ListChecks, current: ({ path, from }: Place) => path === "/beads" || (path.startsWith("/beads/") && from === null) },
-  { to: (project: string) => projectHref("/my-tasks", project), label: "My work", short: null, icon: UserCheck, current: ({ path, from }: Place) => path === "/my-tasks" || from === "my-tasks" },
-  { to: (project: string) => projectHref("/milestones", project), label: "Milestones", short: null, icon: Flag, current: ({ path, from }: Place) => path === "/milestones" || path.startsWith("/milestones/") || from === "milestone" },
-  { to: (project: string) => projectHref("/requirements", project), label: "Requirements", short: "REQs", icon: FileCheck, current: ({ path, from }: Place) => isRequirements(path) || from === "requirements" },
-  { to: (project: string) => projectHref("/tests", project), label: "Tests", short: null, icon: FlaskConical, current: ({ path }: Place) => path === "/tests" || path.startsWith("/tests/") },
-  { to: (project: string) => projectHref("/reports/status", project), label: "Reports", short: null, icon: ChartColumn, current: ({ path, from }: Place) => isReports(path) || from === "reports" },
+  { to: () => "/", label: "Overview", short: null, icon: House, overflow: false, current: ({ path, from }: Place) => path === "/" || from === "overview" },
+  { to: (project: string) => projectHref("/beads", project), label: "Beads", short: null, icon: ListChecks, overflow: false, current: ({ path, from }: Place) => path === "/beads" || (path.startsWith("/beads/") && from === null) },
+  { to: (project: string) => projectHref("/my-tasks", project), label: "My work", short: null, icon: UserCheck, overflow: false, current: ({ path, from }: Place) => path === "/my-tasks" || from === "my-tasks" },
+  { to: (project: string) => projectHref("/milestones", project), label: "Milestones", short: null, icon: Flag, overflow: false, current: ({ path, from }: Place) => path === "/milestones" || path.startsWith("/milestones/") || from === "milestone" },
+  { to: (project: string) => projectHref("/requirements", project), label: "Requirements", short: "REQs", icon: FileCheck, overflow: true, current: ({ path, from }: Place) => isRequirements(path) || from === "requirements" },
+  { to: (project: string) => projectHref("/tests", project), label: "Tests", short: null, icon: FlaskConical, overflow: true, current: ({ path }: Place) => path === "/tests" || path.startsWith("/tests/") },
+  { to: (project: string) => projectHref("/reports/status", project), label: "Reports", short: null, icon: ChartColumn, overflow: true, current: ({ path, from }: Place) => isReports(path) || from === "reports" },
 ] as const;
+const OVERFLOW_NAV = NAV.filter((item) => item.overflow);
 
+const LINK_MOBILE =
+  "min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-xs leading-none whitespace-nowrap font-medium text-muted-foreground";
 const LINK = cn(
-  "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted-foreground",
+  LINK_MOBILE,
   "aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:shadow-[inset_0_2px_0_0_var(--identity)] aria-[current=page]:[&_svg]:text-identity",
   "md:min-h-14 md:flex-none md:rounded-lg md:hover:bg-muted md:aria-[current=page]:bg-muted md:aria-[current=page]:shadow-[inset_3px_0_0_var(--identity)]",
 );
@@ -99,6 +103,10 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
   };
   const { sections, selected } = useSections();
   const requirements = useRequirementSections();
+  const [moreOpenPath, setMoreOpenPath] = useState<string | null>(null);
+  const moreOpen = moreOpenPath === pathname;
+  const setMoreOpen = (open: boolean) => setMoreOpenPath(open ? pathname : null);
+  const moreActive = OVERFLOW_NAV.some((item) => item.current(place));
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
   return (
     <div data-sidebar={wide ? "expanded" : "collapsed"} className="group/shell flex min-h-screen flex-col bg-background text-foreground md:flex-row">
@@ -112,7 +120,7 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
       >
         Skip to content
       </a>
-      <header className="flex h-14 shrink-0 items-center justify-between border-b bg-card pl-4 pr-1 md:hidden">
+      <header className="flex h-12 shrink-0 items-center justify-between border-b bg-card pl-4 pr-1 md:hidden">
         <Brand wordClass="max-sm:sr-only" />
         <ProjectSwitcher variant="bar" />
         <div className="flex shrink-0">
@@ -168,9 +176,9 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-10 flex border-t bg-card pb-[env(safe-area-inset-bottom)] md:static md:flex-col md:gap-1 md:border-t-0 md:pb-0"
         >
-          {NAV.map(({ to, label, short, icon: Icon, current }) => (
+          {NAV.map(({ to, label, short, icon: Icon, overflow, current }) => (
             <Fragment key={label}>
-              <Link to={to(project)} aria-current={current(place) ? "page" : undefined} className={cn(LINK, wide && LINK_WIDE)}>
+              <Link to={to(project)} aria-current={current(place) ? "page" : undefined} className={cn(overflow ? "hidden md:flex" : "flex", LINK, wide && LINK_WIDE)}>
                 <Icon aria-hidden className="size-5" />
                 {short === null ? (
                   label
@@ -225,6 +233,43 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
               )}
             </Fragment>
           ))}
+          <Popover.Root open={moreOpen} onOpenChange={setMoreOpen}>
+            <Popover.Trigger
+              type="button"
+              data-active={moreActive ? "true" : undefined}
+              className={cn(
+                "flex md:hidden cursor-pointer",
+                LINK_MOBILE,
+                "data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:shadow-[inset_0_2px_0_0_var(--identity)] data-[active=true]:[&_svg]:text-identity",
+              )}
+            >
+              <Ellipsis className="size-4 shrink-0" aria-hidden="true" />
+              <span>More</span>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Positioner side="top" align="end" sideOffset={8} collisionPadding={8} className="z-30">
+                <Popover.Popup
+                  aria-label="More"
+                  onClick={(event) => {
+                    if (event.target instanceof Element && event.target.closest("a") !== null) setMoreOpen(false);
+                  }}
+                  className="min-w-48 rounded-lg border bg-popover p-1 shadow-md"
+                >
+                  {OVERFLOW_NAV.map(({ to, label, icon: Icon, current }) => (
+                    <Link
+                      key={label}
+                      to={to(project)}
+                      aria-current={current(place) ? "page" : undefined}
+                      className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:[&_svg]:text-identity"
+                    >
+                      <Icon aria-hidden="true" className="size-4 shrink-0" />
+                      <span>{label}</span>
+                    </Link>
+                  ))}
+                </Popover.Popup>
+              </Popover.Positioner>
+            </Popover.Portal>
+          </Popover.Root>
         </nav>
         {shown !== null && (
           <div
@@ -256,7 +301,7 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
           </div>
         )}
       </div>
-      <main id="main" tabIndex={-1} className="min-w-0 outline-none flex-1 p-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:p-6">{children}</main>
+      <main id="main" tabIndex={-1} className="min-w-0 outline-none flex-1 p-4 pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:p-6">{children}</main>
     </div>
   );
 }
