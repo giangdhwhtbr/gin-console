@@ -23,7 +23,16 @@ export function MatrixTable({ rows, selected, search }: { rows: readonly Require
       {capabilities.map((capability) => (
         <section key={capability} className="flex flex-col gap-1">
           <h2 className="text-14 font-medium">{capability}</h2>
-          <Table>
+          {/* Fixed column widths keep the columns aligned across the capability tables. */}
+          <Table className="min-w-[54rem] table-fixed">
+            <colgroup>
+              <col className="w-44" />
+              <col />
+              <col className="w-52" />
+              <col className="w-32" />
+              <col className="w-20" />
+              <col className="w-20" />
+            </colgroup>
             <TableHeader>
               <TableRow>
                 <TableHead>Id</TableHead>
@@ -39,14 +48,14 @@ export function MatrixTable({ rows, selected, search }: { rows: readonly Require
                 .filter((r) => r.capability === capability)
                 .map((row) => (
                   <TableRow key={row.id} data-selected={row.id === selected ? "" : undefined}>
-                    <TableCell className="font-mono text-13">
+                    <TableCell className="font-mono text-13 whitespace-normal wrap-anywhere">
                       <Link to={withReq(search, row.id)} aria-current={row.id === selected ? "page" : undefined} className="hover:text-identity">
                         {row.id}
                       </Link>
                     </TableCell>
                     <TableCell className="whitespace-normal">{row.title}</TableCell>
                     <TableCell className="whitespace-normal">{statusText(row)}</TableCell>
-                    <TableCell>{SIGNOFF_LABELS[row.signoff.state]}</TableCell>
+                    <TableCell className="whitespace-normal">{SIGNOFF_LABELS[row.signoff.state]}</TableCell>
                     <TableCell>{beadsText(row)}</TableCell>
                     <TableCell>{casesText(row)}</TableCell>
                   </TableRow>
