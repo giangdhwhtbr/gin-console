@@ -243,7 +243,7 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
                 "data-[active=true]:font-semibold data-[active=true]:text-foreground data-[active=true]:shadow-[inset_0_2px_0_0_var(--identity)] data-[active=true]:[&_svg]:text-identity",
               )}
             >
-              <Ellipsis className="size-4 shrink-0" aria-hidden="true" />
+              <Ellipsis className="size-5 shrink-0" aria-hidden="true" />
               <span>More</span>
             </Popover.Trigger>
             <Popover.Portal>

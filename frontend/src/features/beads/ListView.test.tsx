@@ -32,15 +32,12 @@ describe("ListView", () => {
     const tree = await screen.findByRole("tree");
     const row = within(tree).getByRole("treeitem", { name: /Payments migration/ });
     expect(within(row).getByRole("button", { name: `Expand ${id}` })).toBeInTheDocument();
-    expect(within(row).getByText(id, { selector: ".sr-only" })).toBeInTheDocument();
-    const shown = within(row).getByText("ex-payments-pr…tion-2026");
+    const shown = within(row).getByText(id);
     expect(shown).toHaveAttribute("title", id);
-    // shortId caps the id at 24 chars: the span must not cut it again (REQ-UI-107)
-    expect(shown).toHaveClass("@2xl:shrink-0");
-    expect(shown).not.toHaveClass("max-w-[40%]");
+    expect(shown).toHaveClass("min-w-0", "truncate", "@2xl:overflow-visible", "@2xl:text-clip");
+    expect(shown.parentElement).toHaveClass("min-w-0", "shrink", "@2xl:shrink-0");
     // under 42rem the first block stays on one line and the id gives way (two-line rows, REQ-UI-044); from 42rem it wraps instead of clipping
-    expect(shown.parentElement).toHaveClass("flex-nowrap", "@2xl:flex-wrap");
-    expect(shown).toHaveClass("min-w-0", "shrink", "truncate");
+    expect(shown.parentElement?.parentElement).toHaveClass("flex-nowrap", "@2xl:flex-wrap");
     expect(within(row).getByText("Payments migration").parentElement).toHaveClass("min-w-32", "@2xl:min-w-[max(8rem,50%)]", "flex-1", "truncate");
     // the strand gives way to the title when the title cell is narrow
     const strand = within(row).getByRole("img", { name: /of 1 tracks/ });
@@ -568,7 +565,8 @@ describe("ListView", () => {
     render(<BeadsPage />);
     const row = await screen.findByRole("treeitem", { name: /Epic one/ });
     expect(within(row).getByRole("link", { name: "Epic one" })).toHaveAttribute("tabIndex", "-1");
-    expect(within(row).getByRole("button", { name: /e-1/ })).toHaveAttribute("tabIndex", "-1");
+    expect(within(row).getByRole("button", { name: "Expand e-1" })).toHaveAttribute("tabIndex", "-1");
+    expect(within(row).getByRole("button", { name: "Copy id e-1" })).toHaveAttribute("tabIndex", "-1");
   });
 
   it("REQ-UI-147 a click on the title cell beside the link selects the row", async () => {

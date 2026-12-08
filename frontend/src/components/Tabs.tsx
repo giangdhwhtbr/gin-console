@@ -39,8 +39,8 @@ export function Tabs<T extends string>({
           onClick={() => onChange(value)}
           onKeyDown={move}
           className={cn(
-            "min-h-11 shrink-0 whitespace-nowrap text-left border-b-2 px-3 text-sm font-medium md:min-h-9",
-            tab === value ? "border-identity text-foreground" : "border-transparent text-muted-foreground",
+            "min-h-11 shrink-0 cursor-pointer whitespace-nowrap text-left border-b-2 px-3 text-sm font-medium transition-colors md:min-h-9",
+            tab === value ? "border-identity text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
           )}
         >
           {hint === undefined ? (

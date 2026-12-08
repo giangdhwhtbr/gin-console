@@ -3,7 +3,7 @@ import { useTheme } from "./theme";
 
 /** An icon button of the top bar or the sidebar's control row: 44px on phones, 32px from 768px. */
 export const ICON_BUTTON =
-  "flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground md:size-8";
+  "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:size-8";
 
 export function ThemeToggle() {
   const [theme, toggle] = useTheme();

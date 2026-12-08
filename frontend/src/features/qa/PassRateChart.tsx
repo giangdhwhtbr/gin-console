@@ -22,7 +22,7 @@ export function PassRateChart({ rows, days }: { rows: readonly PassRateRow[]; da
           <Tooltip contentStyle={tooltipStyle} formatter={percent} />
           <Legend formatter={legendText} />
           {rows.map((row, i) => (
-            <Line key={row.name} dataKey={`s${i}`} name={row.name} stroke={`var(--series-${(names.indexOf(row.name) % 8) + 1})`} connectNulls={false} dot={false} isAnimationActive={false} />
+            <Line key={row.name} dataKey={`s${i}`} name={row.name} stroke={`var(--series-${(names.indexOf(row.name) % 8) + 1})`} connectNulls={false} dot={{ r: 3 }} isAnimationActive={false} />
           ))}
         </LineChart>
       </ChartBox>

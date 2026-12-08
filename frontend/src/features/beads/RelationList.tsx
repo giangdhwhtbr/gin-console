@@ -1,5 +1,5 @@
 import { Link } from "@/app/Link";
-import { shortId } from "@/lib/shortId";
+import { CopyIdButton } from "@/components/CopyIdButton";
 import { cn } from "@/lib/utils";
 import type { Relation } from "./api";
 import { gateWords } from "./mergeGates";
@@ -29,12 +29,14 @@ export function RelationList({
       <ul className="flex flex-col gap-1 text-sm">
         {items.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center gap-2">
-            <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(item.id)}`}>
-              <span className="font-mono" title={item.id} aria-hidden={shortId(item.id) !== item.id || undefined}>
-                {shortId(item.id)}
-              </span>
-              {shortId(item.id) !== item.id && <span className="sr-only">{item.id}</span>}
-            </Link>
+            <span className="inline-flex items-center gap-1">
+              <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(item.id)}`}>
+                <span className="font-mono wrap-anywhere" title={item.id}>
+                  {item.id}
+                </span>
+              </Link>
+              <CopyIdButton id={item.id} />
+            </span>
             {item.waits_for != null ? (
               <span className="min-w-0 wrap-anywhere">
                 {`Waits for ${gateWords(item.waits_for)}, ${item.status === "closed" ? "merged" : "merge pending"}`}

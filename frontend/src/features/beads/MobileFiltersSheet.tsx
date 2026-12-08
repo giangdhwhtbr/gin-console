@@ -101,10 +101,10 @@ export function MobileFiltersSheet({
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity" />
-        <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-xl border-t bg-background p-4 shadow-xl outline-none">
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-xl border-t bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl outline-none">
           <div className="mb-4 flex items-center justify-between border-b pb-3">
             <Dialog.Title className="text-base font-semibold">Filter Beads</Dialog.Title>
-            <Dialog.Close aria-label="Close" className="cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground">
+            <Dialog.Close aria-label="Close" className="touch-hit cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground">
               <X className="h-4 w-4" aria-hidden="true" />
             </Dialog.Close>
           </div>

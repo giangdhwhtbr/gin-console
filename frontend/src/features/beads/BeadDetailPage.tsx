@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/app/Link";
 import { projectHref } from "@/app/project";
+import { navigate } from "@/app/route";
 import { usePageTitle } from "@/app/usePageTitle";
 import { ProjectGuard } from "@/app/UnknownProject";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { milestonePath } from "@/features/milestones/api";
 import { cn } from "@/lib/utils";
 import { BeadNotFoundError, fetchBead, type BeadDetail } from "./api";
 import { BeadBody } from "./BeadBody";
@@ -56,8 +58,16 @@ function BeadDetail({ project, id, embedded = false, graphLink = true, onShowChi
     );
   }, [project, id, attempt]);
 
-  // REQ-MILESTONE-UI-022: a milestone bead draws its milestone status, which only that bead needs to ask for
-  const milestones = useMilestones(project, state.status === "ok" && state.bead.issue_type === "milestone");
+  // Milestone beads open on the Milestone page instead of the normal bead details page.
+  const isMilestone = state.status === "ok" && state.bead.issue_type === "milestone";
+  useEffect(() => {
+    if (!embedded && isMilestone) {
+      navigate(milestonePath(project, id), { replace: true });
+    }
+  }, [embedded, isMilestone, project, id]);
+
+  // REQ-MILESTONE-UI-022: a milestone bead draws its milestone status in embedded panels
+  const milestones = useMilestones(project, embedded && isMilestone);
   const statuses = useMemo(() => statusesOf(milestones), [milestones]);
 
   const retry = () => {
@@ -68,9 +78,10 @@ function BeadDetail({ project, id, embedded = false, graphLink = true, onShowChi
   // the parent's title is in the relations of the loaded bead; the id stands in when it is not
   const parentTitle =
     state.status === "ok" ? (state.bead.dependencies.find((d) => d.type === "parent-child" && d.id === state.bead.parent)?.title ?? null) : null;
+  const openHref = isMilestone ? milestonePath(project, id) : `/beads/${encodeURIComponent(project)}/${encodeURIComponent(id)}`;
   const back = embedded ? (
     <div className="flex flex-wrap items-center gap-3">
-      <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(id)}`} className="text-sm prose-link">
+      <Link to={openHref} className="text-sm prose-link">
         Open page
       </Link>
       {onShowChildren !== undefined && (
@@ -94,6 +105,7 @@ function BeadDetail({ project, id, embedded = false, graphLink = true, onShowChi
     );
   }
   const bead = state.status === "ok" ? state.bead : null;
+  if (!embedded && isMilestone) return null;
   // REQ-UI-119: the page of an epic has tabs; its details panel keeps the compact form
   const epicPage = bead !== null && bead.issue_type === "epic" && !embedded;
   return (

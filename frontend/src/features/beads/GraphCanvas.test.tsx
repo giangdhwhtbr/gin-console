@@ -39,7 +39,7 @@ describe("GraphNode content", () => {
     show(scopeGraph([epic(id, { status: "in_progress", child_counts: { total: 5, closed: 2, prep_total: 0, prep_closed: 0 } }), ...kids], null, OFF));
     const n = node(id);
     expect(n).toHaveAccessibleName(new RegExp(`^${id}`));
-    expect(within(n).getByText("ex-payments-pr…tion-2026")).toHaveAttribute("title", id);
+    expect(within(n).getByText(id)).toHaveAttribute("title", id);
     const strand = within(n).getByRole("img", { name: /^2 done, 3 ready of 5 tracks$/ });
     expect(strand).toHaveTextContent("2/5");
     expect(strand.parentElement).toHaveClass("shrink-0");

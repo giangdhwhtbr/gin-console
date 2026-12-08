@@ -16,11 +16,13 @@ const card = (item: ReturnType<typeof bead>, choice: CardChoice = cardChoice(), 
 };
 
 describe("BeadCard", () => {
-  it("REQ-UI-065 REQ-UI-107 a long id is shortened with the full id as title and long text wraps anywhere", () => {
+  it("REQ-UI-065 a long id is shown in full with wrap-anywhere and a copy button, and long text wraps anywhere", () => {
     const id = "ex-payments-provider-migration-and-reconciliation-2026";
     card(bead(id, { title: "T".repeat(80), assignee: "x".repeat(60) }));
-    expect(screen.getByText("ex-payments-pr…tion-2026")).toHaveAttribute("title", id);
-    expect(screen.getByText(id, { selector: ".sr-only" })).toBeInTheDocument();
+    const shown = screen.getByText(id);
+    expect(shown).toHaveAttribute("title", id);
+    expect(shown).toHaveClass("wrap-anywhere");
+    expect(screen.getByRole("button", { name: `Copy id ${id}` })).toHaveAttribute("tabIndex", "-1");
     expect(screen.getByRole("listitem")).toHaveTextContent(id);
     expect(screen.getByRole("link", { name: "T".repeat(80) })).toHaveClass("wrap-anywhere");
     expect(screen.getByText("x".repeat(60))).toHaveClass("wrap-anywhere");

@@ -144,7 +144,7 @@ describe("BeadDetailPage", () => {
     expect(md.parentElement).toHaveClass("min-w-0");
   });
 
-  it("REQ-UI-107 a long unbroken child title wraps and a long child id is shortened", async () => {
+  it("a long unbroken child title wraps and a long child id is shown in full", async () => {
     const longId = "ex-payments-provider-migration-and-reconciliation-2026.2.1";
     const unbroken = "Handle-PaymentReconciliationExceptionsForTheSettlementBatchProcessorWithoutBreaking";
     stubFetch(
@@ -155,8 +155,9 @@ describe("BeadDetailPage", () => {
     render(<BeadDetailPage project="alpha" id="a-5" />);
     const title = await screen.findByText(unbroken);
     expect(title).toHaveClass("min-w-0", "wrap-anywhere");
-    const shown = screen.getByText("ex-payments-pr…-2026.2.1");
+    const shown = screen.getByText(longId);
     expect(shown).toHaveAttribute("title", longId);
+    expect(shown).toHaveClass("wrap-anywhere");
     expect(screen.getByRole("link", { name: longId })).toHaveAttribute("href", `/beads/alpha/${longId}`);
   });
 
@@ -846,21 +847,31 @@ describe("BeadDetailPage", () => {
         }),
       );
 
-    it("bead page of a milestone: Active with the active icon, not Open or Ready", async () => {
+    it("full bead page of a milestone redirects to the milestone page", async () => {
+      window.history.replaceState(null, "", "/beads/alpha/ex-m2");
       stubMilestones(beadDetail("ex-m2", { issue_type: "milestone", status: "open", ready: true }), () =>
         json({ milestones: [{ id: "ex-m2", title: "M2", status: "active", start: "2026-11-10", end: "2026-12-01" }], current: "ex-m2" }),
       );
       render(<BeadDetailPage project="alpha" id="ex-m2" />);
+      await waitFor(() => expect(window.location.pathname).toBe("/milestones/alpha/ex-m2"));
+    });
+
+    it("embedded details panel of a milestone: Active with the active icon and Open page links to milestone page", async () => {
+      stubMilestones(beadDetail("ex-m2", { issue_type: "milestone", status: "open", ready: true }), () =>
+        json({ milestones: [{ id: "ex-m2", title: "M2", status: "active", start: "2026-11-10", end: "2026-12-01" }], current: "ex-m2" }),
+      );
+      render(<BeadDetailPage project="alpha" id="ex-m2" embedded />);
       const header = await screen.findByRole("heading", { name: "Title ex-m2" });
       const status = await within(header.parentElement as HTMLElement).findByText("Active");
       expect(status.closest("[data-status]")).toHaveAttribute("data-status", "active");
       expect(screen.queryByText("Ready")).toBeNull();
       expect(screen.queryByText("Open")).toBeNull();
+      expect(screen.getByRole("link", { name: "Open page" })).toHaveAttribute("href", "/milestones/alpha/ex-m2");
     });
 
-    it("milestones unavailable: the header shows the bead status", async () => {
+    it("milestones unavailable in embedded panel: the header shows the bead status", async () => {
       stubMilestones(beadDetail("ex-m2", { issue_type: "milestone", status: "in_progress" }), () => json({ error: "gin is down" }, 502));
-      render(<BeadDetailPage project="alpha" id="ex-m2" />);
+      render(<BeadDetailPage project="alpha" id="ex-m2" embedded />);
       const header = await screen.findByRole("heading", { name: "Title ex-m2" });
       expect(await within(header.parentElement as HTMLElement).findByText("In progress")).toBeInTheDocument();
       expect(screen.queryByText("Active")).toBeNull();

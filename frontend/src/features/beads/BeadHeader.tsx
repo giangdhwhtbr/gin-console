@@ -1,6 +1,7 @@
 import { Link } from "@/app/Link";
 import { useEmail } from "@/app/identity";
 import { CopyCommand } from "@/features/milestones/CopyCommand";
+import { CopyIdButton } from "@/components/CopyIdButton";
 import { buttonVariants } from "@/components/ui/button";
 import { FactList, type Fact } from "@/components/FactList";
 import { PriorityPill } from "@/components/PriorityPill";
@@ -55,7 +56,10 @@ export function BeadHeader({
     <header className="flex flex-col gap-1">
       <h1 className="text-2xl font-semibold wrap-anywhere">{gate === null ? bead.title : `Waits for ${gateWords(gate)} to merge`}</h1>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-mono wrap-anywhere">{bead.id}</span>
+        <span className="inline-flex items-center gap-1">
+          <span className="font-mono wrap-anywhere">{bead.id}</span>
+          <CopyIdButton id={bead.id} />
+        </span>
         {gate === null ? <StateMark bead={bead} /> : <span className="font-medium">{gateState(bead.status)}</span>}
         {bead.lane !== null && <LaneChip lane={bead.lane} />}
         <PriorityPill priority={bead.priority} />

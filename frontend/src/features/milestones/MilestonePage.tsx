@@ -5,6 +5,7 @@ import { projectHref } from "@/app/project";
 import { usePageTitle } from "@/app/usePageTitle";
 import { navigate, useLocation, useRestoreOnBack } from "@/app/route";
 import { ProjectGuard } from "@/app/UnknownProject";
+import { CopyIdButton } from "@/components/CopyIdButton";
 import { Legend } from "@/components/Legend";
 import { Tabs } from "@/components/Tabs";
 import { BeadsView } from "@/features/beads/BeadsView";
@@ -139,7 +140,10 @@ export function MilestoneHeader({ project, plan }: { project: string; plan: Mile
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-2xl font-semibold">{plan.title}</h1>
         <span className="flex items-center gap-3">
-          <span className="font-mono text-sm text-muted-foreground">{plan.id}</span>
+          <span className="inline-flex items-center gap-1">
+            <span className="font-mono text-sm text-muted-foreground">{plan.id}</span>
+            <CopyIdButton id={plan.id} />
+          </span>
           <Legend verdicts />
           <ExportWbsMenu project={project} milestone={plan.id} />
         </span>

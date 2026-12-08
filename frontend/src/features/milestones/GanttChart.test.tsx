@@ -311,7 +311,7 @@ describe("GanttChart", () => {
     expect(period).toHaveAttribute("title", "2 Nov");
     expect(period).toHaveClass("min-w-0", "shrink", "truncate");
     expect(idLabel).toHaveAttribute("title", id);
-    expect(idLabel).toHaveTextContent("gin-workflow-r…re-things");
+    expect(idLabel).toHaveTextContent(id);
     expect(screen.getByRole("link", { name: id })).toHaveAttribute("href", `/beads/alpha/${id}`);
   });
 

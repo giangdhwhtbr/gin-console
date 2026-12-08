@@ -65,7 +65,7 @@ export function ProjectSwitcher({ variant }: { variant: SwitcherVariant }) {
                       type="button"
                       onClick={() => choose(name)}
                       aria-current={name === current ? "true" : undefined}
-                      className="min-w-0 flex-1 truncate rounded px-2 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring aria-[current=true]:font-semibold"
+                      className="min-w-0 flex-1 cursor-pointer truncate rounded px-2 py-1.5 text-left text-sm focus-visible:outline-2 focus-visible:outline-ring aria-[current=true]:font-semibold"
                     >
                       {name}
                     </button>
@@ -74,7 +74,7 @@ export function ProjectSwitcher({ variant }: { variant: SwitcherVariant }) {
                       aria-pressed={starred}
                       aria-label={starred ? `Remove ${name} as favorite` : `Make ${name} the favorite`}
                       onClick={() => setFavorite(starred ? null : name)}
-                      className="flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       <Star aria-hidden className={cn("size-4", starred && "fill-current text-foreground")} />
                     </button>

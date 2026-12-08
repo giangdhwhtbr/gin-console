@@ -1,8 +1,9 @@
 import type { KeyboardEvent } from "react";
-import { shortId } from "@/lib/shortId";
 import { Link } from "@/app/Link";
+import { CopyIdButton } from "@/components/CopyIdButton";
 import { PriorityPill } from "@/components/PriorityPill";
 import { SizeBadge } from "@/components/SizeBadge";
+import { milestonePath } from "@/features/milestones/api";
 import { cn } from "@/lib/utils";
 import type { BeadSummary } from "./api";
 import { blockerSummary } from "./blockers";
@@ -37,8 +38,8 @@ export function BeadCard({
   known?: ReadonlyMap<string, BeadSummary>;
 }) {
   const blocker = bead.blocked ? blockerSummary(bead, known ?? new Map()) : null;
-  const short = shortId(bead.id);
   const selected = choice.selected === bead.id;
+  const href = bead.issue_type === "milestone" ? milestonePath(project, bead.id) : `/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`;
   const onKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
     if (event.key === "Escape" && choice.selected !== "" && event.target === event.currentTarget) {
       event.preventDefault();
@@ -60,15 +61,17 @@ export function BeadCard({
         selected ? "bg-identity-wash shadow-[inset_3px_0_0_var(--identity)]" : "bg-card hover:bg-muted",
       )}
     >
-      <div className="flex items-center justify-between font-mono text-13 text-muted-foreground">
-        <span title={bead.id} aria-hidden={short !== bead.id || undefined}>
-          {short}
+      <div className="flex items-center justify-between gap-2 font-mono text-13 text-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <span className="wrap-anywhere" title={bead.id}>
+            {bead.id}
+          </span>
+          <CopyIdButton id={bead.id} tabIndex={-1} />
         </span>
-        {short !== bead.id && <span className="sr-only">{bead.id}</span>}
         <PriorityPill priority={bead.priority} />
       </div>
       <span onClick={stopLinkClick}>
-        <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`} className="font-medium wrap-anywhere" tabIndex={-1}>
+        <Link to={href} className="font-medium wrap-anywhere" tabIndex={-1}>
           {bead.title}
         </Link>
       </span>

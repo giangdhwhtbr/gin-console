@@ -15,7 +15,6 @@ import { prepLabel } from "@/features/beads/progress";
 import { PrepChip } from "@/features/beads/PrepChip";
 import { useWide } from "@/features/beads/useWide";
 import { formatDate, formatRange } from "@/lib/dates";
-import { shortId } from "@/lib/shortId";
 import { cn } from "@/lib/utils";
 import type { MilestoneDetail } from "./api";
 import { CopyCommand } from "./CopyCommand";
@@ -429,8 +428,7 @@ function EpicRow({
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 overflow-hidden whitespace-nowrap pl-[26px] text-xs text-muted-foreground lg:flex-nowrap">
             <span title={epic.id} className="max-w-full shrink-0 truncate lg:min-w-16 lg:shrink-[100]">
               <Link to={`/beads/${enc(project)}/${enc(epic.id)}`} className="font-mono hover:text-identity">
-                <span aria-hidden={shortId(epic.id) !== epic.id || undefined}>{shortId(epic.id)}</span>
-                {shortId(epic.id) !== epic.id && <span className="sr-only">{epic.id}</span>}
+                {epic.id}
               </Link>
             </span>
             {epic.points === null ? (

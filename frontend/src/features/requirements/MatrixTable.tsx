@@ -47,7 +47,7 @@ export function MatrixTable({ rows, selected, search }: { rows: readonly Require
               {rows
                 .filter((r) => r.capability === capability)
                 .map((row) => (
-                  <TableRow key={row.id} data-selected={row.id === selected ? "" : undefined}>
+                  <TableRow key={row.id} data-selected={row.id === selected ? "" : undefined} data-state={row.id === selected ? "selected" : undefined}>
                     <TableCell className="font-mono text-13 whitespace-normal wrap-anywhere">
                       <Link to={withReq(search, row.id)} aria-current={row.id === selected ? "page" : undefined} className="hover:text-identity">
                         {row.id}

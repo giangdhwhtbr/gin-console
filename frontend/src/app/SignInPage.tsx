@@ -46,6 +46,8 @@ export function SignInPage() {
             autoFocus
             value={username}
             onChange={(event) => setUsername(event.target.value)}
+            aria-invalid={failure !== null}
+            aria-describedby={failure !== null ? "signin-error" : undefined}
             className={field}
           />
           <label htmlFor="signin-password" className="text-sm font-medium">
@@ -57,15 +59,17 @@ export function SignInPage() {
             autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={failure !== null}
+            aria-describedby={failure !== null ? "signin-error" : undefined}
             className={field}
           />
           {failure !== null && (
-            <p role="alert" className="text-sm text-destructive">
+            <p id="signin-error" role="alert" className="text-sm text-destructive">
               {message(failure)}
             </p>
           )}
           <Button type="submit" disabled={submitting}>
-            Sign in
+            {submitting ? "Signing in…" : "Sign in"}
           </Button>
         </form>
       </div>

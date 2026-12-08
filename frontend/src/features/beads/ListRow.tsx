@@ -1,9 +1,10 @@
-import { shortId } from "@/lib/shortId";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Link } from "@/app/Link";
+import { CopyIdButton } from "@/components/CopyIdButton";
 import { PriorityPill } from "@/components/PriorityPill";
 import { SizeBadge } from "@/components/SizeBadge";
 import { Strand } from "@/components/Strand";
+import { milestonePath } from "@/features/milestones/api";
 import { cn } from "@/lib/utils";
 import { AssigneeName } from "./AssigneeName";
 import { CountBadge } from "./CountBadge";
@@ -45,10 +46,10 @@ export function ListRow({
 }) {
   const { bead } = row;
   const progress = progressOf(bead);
-  const short = shortId(bead.id);
   const labels = visibleLabels(bead).slice(0, 3);
   const strand = bead.issue_type === "epic" && progress.total > 0;
   const prep = bead.issue_type === "epic" && progress.prepTotal > 0;
+  const href = bead.issue_type === "milestone" ? milestonePath(project, bead.id) : `/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`;
   return (
     <li
       role="treeitem"
@@ -81,12 +82,14 @@ export function ListRow({
         ) : (
           <span className="size-6 shrink-0" />
         )}
-        <span className="min-w-0 shrink truncate font-mono text-13 text-muted-foreground @2xl:shrink-0" title={bead.id} aria-hidden={short !== bead.id || undefined}>
-          {short}
+        <span className="inline-flex min-w-0 shrink items-center gap-1 @2xl:shrink-0">
+          <span className="min-w-0 truncate font-mono text-13 text-muted-foreground @2xl:overflow-visible @2xl:text-clip" title={bead.id}>
+            {bead.id}
+          </span>
+          <CopyIdButton id={bead.id} tabIndex={-1} />
         </span>
-        {short !== bead.id && <span className="sr-only">{bead.id}</span>}
         <span className="min-w-32 flex-1 truncate font-medium @2xl:min-w-[max(8rem,50%)]" title={bead.title} onClick={stopLinkClick}>
-          <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(bead.id)}`} tabIndex={-1}>
+          <Link to={href} tabIndex={-1}>
             {bead.title}
           </Link>
         </span>

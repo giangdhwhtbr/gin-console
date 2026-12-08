@@ -1,6 +1,5 @@
 import { GitMerge, Layers } from "lucide-react";
 import { Strand } from "@/components/Strand";
-import { shortId } from "@/lib/shortId";
 import { cn } from "@/lib/utils";
 import { LaneChip } from "./LaneChip";
 import { gateState, gateWords } from "./mergeGates";
@@ -28,7 +27,6 @@ export function GraphNodeButton({
   choose: Choose;
   showLane?: boolean;
 }) {
-  const short = shortId(node.bead.id);
   const gate = node.bead.waits_for ?? null;
   const words = gate === null ? node.bead.title : `Waits for ${gateWords(gate)} to merge`;
   return (
@@ -53,10 +51,9 @@ export function GraphNodeButton({
       )}
     >
       <span className="flex items-center justify-between gap-1 font-mono text-muted-foreground">
-        <span className="min-w-0 truncate" title={node.bead.id} aria-hidden={short !== node.bead.id || undefined}>
-          {short}
+        <span className="min-w-0 truncate" title={node.bead.id}>
+          {node.bead.id}
         </span>
-        {short !== node.bead.id && <span className="sr-only">{node.bead.id}</span>}
         <span className="shrink-0">{`P${node.bead.priority}`}</span>
       </span>
       <span className="flex min-w-0 items-center gap-1 text-sm font-medium text-card-foreground">

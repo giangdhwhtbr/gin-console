@@ -1,8 +1,8 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useState } from "react";
 import { Link } from "@/app/Link";
+import { CopyIdButton } from "@/components/CopyIdButton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { shortId } from "@/lib/shortId";
 import { AssigneeName } from "./AssigneeName";
 import { sortTracks, type TrackRow } from "./epicOverview";
 import { laneSlots } from "./laneGraph";
@@ -60,9 +60,12 @@ export function TracksTable({ project, epicId, beads, rows }: { project: string;
             {shown.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="font-mono">
-                  <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(row.id)}`}>
-                    <span title={row.id}>{shortId(row.id)}</span>
-                  </Link>
+                  <span className="inline-flex items-center gap-1">
+                    <Link to={`/beads/${encodeURIComponent(project)}/${encodeURIComponent(row.id)}`}>
+                      <span title={row.id}>{row.id}</span>
+                    </Link>
+                    <CopyIdButton id={row.id} />
+                  </span>
                 </TableCell>
                 <TableCell className="max-w-36 min-w-28 truncate @min-[56rem]:max-w-[18rem]" title={row.title}>
                   {row.title}
