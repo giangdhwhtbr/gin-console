@@ -13,7 +13,7 @@ test('TC-UI-052: Relations link inside the console (REQ-UI-028)', async ({ page,
     await page.goto('/beads/alpha/b-2');
     const link = page.getByRole('link', { name: 'b-1', exact: true });
     await expect(link).toHaveAttribute('href', '/beads/alpha/b-1');
-    const row = page.getByRole('listitem').filter({ has: link });
+    const row = page.getByRole('row').filter({ has: link });
     await expect(row).toContainText('First');
     await expect(row).toContainText(/open/i);
   });

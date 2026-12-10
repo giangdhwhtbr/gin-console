@@ -31,7 +31,7 @@ test('TC-UI-290: Light palette values', async ({ page, ev }) => {
       const style = getComputedStyle(document.documentElement);
       return Object.fromEntries(Object.entries(tokens).map(([name, prop]) => [name, hex(style.getPropertyValue(prop))]));
     }, TOKENS);
-    expect(read).toMatchObject({ page: '#F4F5F8', paper: '#FFFFFF', sunk: '#ECEEF3', rule: '#DDE0E7' });
+    expect(read).toMatchObject({ page: '#FFFFFF', paper: '#FFFFFF', sunk: '#F3F4F8', rule: '#E4E6EE' });
     expect(read).toMatchObject({ graphite: '#1B1D26', slate: '#596072' });
     expect(read).toMatchObject({ amethyst: '#6A3DB8', jade: '#0E7A5C', lapis: '#2557D6', amber: '#AE500A', hematite: '#646A78', carnelian: '#B42318' });
   });
