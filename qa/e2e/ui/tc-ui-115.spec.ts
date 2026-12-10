@@ -8,11 +8,11 @@ test('TC-UI-115: Long id', async ({ page, ev }) => {
 
   await ev.step('1. Open /beads?project=alpha&milestone=all', async () => {
     await page.goto('/beads?project=alpha&milestone=all');
-    const short = page.getByText('ex-payments-pr…-2026.2.1', { exact: true });
-    await expect(short.first()).toBeVisible();
-    await expect(short.first()).toHaveAttribute('title', id);
+    const shown = page.getByText(id, { exact: true });
+    await expect(shown.first()).toBeVisible();
+    await expect(shown.first()).toHaveAttribute('title', id);
     // the id reads in full, not clipped by the row
-    const clipped = await short.first().evaluate((el) => el.scrollWidth > el.clientWidth);
+    const clipped = await shown.first().evaluate((el) => el.scrollWidth > el.clientWidth);
     expect(clipped).toBe(false);
   });
 });

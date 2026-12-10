@@ -206,7 +206,8 @@ export async function stubApi(
     stub.calls.push(url);
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent); // ["api", ...]
     let reply: Reply = { status: 404, body: { error: 'not stubbed' } };
-    if (url.pathname === '/api/projects' || url.pathname === '/api/projects/beads') reply = { body: projects };
+    if (url.pathname === '/api/auth/me') reply = { body: { enabled: false, user: null } };
+    else if (url.pathname === '/api/projects' || url.pathname === '/api/projects/beads') reply = { body: projects };
     else if (url.pathname === '/api/beads/milestones') {
       reply = resolve(opts.milestoneOptions ?? { milestones: [], current: null }, url);
     }

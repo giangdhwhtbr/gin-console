@@ -16,7 +16,7 @@ test('TC-UI-302: Type sizes on the Beads page', async ({ page, ev }) => {
     const row = page.locator('[role="treeitem"][data-id="p-1"]');
     await expect(page.getByRole('heading', { name: 'Beads', level: 1 })).toHaveCSS('font-size', '28px');
     await expect(row.getByRole('link', { name: 'A row title' })).toHaveCSS('font-size', '14px');
-    await expect(row.getByText(/^15 Jan/)).toHaveCSS('font-size', '12px');
+    await expect(row.getByText(/15 Jan/)).toHaveCSS('font-size', '12px');
     // the filter labels are now the names of the chips in the filter bar
     for (const name of ['Milestone', 'Status', 'Assignee', 'More filters']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveCSS('font-size', '13px');

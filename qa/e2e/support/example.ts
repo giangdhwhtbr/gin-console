@@ -138,7 +138,8 @@ export async function stubExample(page: Page): Promise<string[]> {
     let statusCode = 404;
     const ok = (value: unknown) => { body = value; statusCode = 200; };
     const p = url.pathname;
-    if (p === '/api/projects/beads') {
+    if (p === '/api/auth/me') ok({ enabled: false, user: null });
+    else if (p === '/api/projects/beads') {
       const beadsOf = { open: 5, in_progress: 2, blocked: 1, ready: 2, prep: 0, epics: [{ id: LONG_ID, title: LONG_TITLE }, { id: 'ex-e2', title: 'Search relevance' }] };
       ok(['example', 'qwikfone'].map((name) => ({ name, path: `/home/gin/${name}`, exists: true, workflow: null, beads: beadsOf })));
     } else if (p === '/api/beads/milestones') ok({ milestones: options, current: 'ex-m2' });

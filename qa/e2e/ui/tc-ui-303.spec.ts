@@ -15,7 +15,7 @@ test('TC-UI-303: Numbers use tabular figures', async ({ page, ev }) => {
   const row = (title: string) => page.getByRole('list', { name: 'Milestones' }).getByRole('listitem').filter({ hasText: title });
 
   await ev.step('1. Open `/milestones?project=P`', async () => {
-    await page.goto('/milestones?project=P');
+    await page.goto('/milestones?project=P&view=list');
     await expect(page.getByRole('list', { name: 'Milestones' }).getByRole('listitem')).toHaveCount(2);
   });
 

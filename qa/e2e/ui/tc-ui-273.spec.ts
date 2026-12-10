@@ -15,7 +15,7 @@ test('TC-UI-273: Date ranges', async ({ page, ev }) => {
   });
 
   await ev.step('1. Open `/milestones?project=alpha`', async () => {
-    await page.goto('/milestones?project=alpha');
+    await page.goto('/milestones?project=alpha&view=list');
     const rows = page.getByRole('list', { name: 'Milestones' }).getByRole('listitem');
     await expect(rows).toHaveCount(3);
     await expect(rows.filter({ hasText: 'Current year' })).toContainText('10 Nov – 1 Dec');

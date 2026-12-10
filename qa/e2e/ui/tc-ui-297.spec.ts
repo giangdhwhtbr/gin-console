@@ -13,7 +13,7 @@ test('TC-UI-297: Milestone status uses the state glyphs', async ({ page, ev }) =
   });
 
   await ev.step('1. Open `/milestones?project=P`', async () => {
-    await page.goto('/milestones?project=P');
+    await page.goto('/milestones?project=P&view=list');
     await expect(page.getByRole('list', { name: 'Milestones' }).getByRole('listitem')).toHaveCount(2);
   });
 
