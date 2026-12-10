@@ -149,7 +149,7 @@ function BeadDetail({ project, id, embedded = false, graphLink = true, onShowChi
                 id={bead.comment_count > 0 ? "panel-details" : undefined}
                 aria-labelledby={bead.comment_count > 0 ? "tab-details" : undefined}
                 className={cn(
-                  "flex min-w-0 flex-col gap-4",
+                  "flex min-w-0 flex-col gap-6",
                   bead.comment_count > 0 && tab !== "details" && cn("hidden", !embedded && "lg:flex"),
                 )}
               >

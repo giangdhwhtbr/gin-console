@@ -53,11 +53,11 @@ export function BeadHeader({
   ].filter((fact) => fact.value !== null && fact.value !== "");
 
   return (
-    <header className="flex flex-col gap-1">
-      <h1 className="text-2xl font-semibold wrap-anywhere">{gate === null ? bead.title : `Waits for ${gateWords(gate)} to merge`}</h1>
+    <header className="flex flex-col gap-3 border-b border-border pb-5">
+      <h1 className="text-2xl font-bold tracking-tight text-balance wrap-anywhere">{gate === null ? bead.title : `Waits for ${gateWords(gate)} to merge`}</h1>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="inline-flex items-center gap-1">
-          <span className="font-mono wrap-anywhere">{bead.id}</span>
+          <span className="font-mono text-13 text-muted-foreground wrap-anywhere">{bead.id}</span>
           <CopyIdButton id={bead.id} />
         </span>
         {gate === null ? <StateMark bead={bead} /> : <span className="font-medium">{gateState(bead.status)}</span>}
@@ -84,7 +84,11 @@ export function BeadHeader({
       {bead.points_reason !== null && bead.points_reason.trim() !== "" && (
         <p className="text-sm text-muted-foreground wrap-anywhere">{bead.points_reason}</p>
       )}
-      <FactList facts={facts} />
+      {facts.length > 0 && (
+        <div className="rounded-lg border border-border bg-muted/40 px-4 py-3">
+          <FactList facts={facts} />
+        </div>
+      )}
       {blockers.length > 0 && (
         <p className="m-0 text-sm">
           {"Blocked by "}

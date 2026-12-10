@@ -333,7 +333,7 @@ describe("ListView", () => {
       render(<BeadsPage />);
       const tree = await screen.findByRole("tree");
       expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
-      expect(tree.parentElement?.parentElement).not.toHaveClass("lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
+      expect(tree.parentElement?.parentElement?.parentElement).not.toHaveClass("lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
     });
 
     it("REQ-UI-045 select a row: the panel shows and the grid has two columns", async () => {
@@ -343,7 +343,7 @@ describe("ListView", () => {
       const tree = await screen.findByRole("tree");
       await userEvent.click(within(tree).getByRole("treeitem", { name: /t-1/ }));
       expect(screen.getByRole("complementary", { name: "Bead details" })).toBeInTheDocument();
-      expect(tree.parentElement?.parentElement).toHaveClass("lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
+      expect(tree.parentElement?.parentElement?.parentElement).toHaveClass("lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]");
     });
 
     it("REQ-UI-045 close button clears the selection and focuses the row", async () => {

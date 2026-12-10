@@ -98,10 +98,10 @@ export function ListView({
         {rows.length === 0 ? (
           empty
         ) : (
-          <>
+          <div className="@container min-w-0 overflow-hidden rounded-lg border border-border bg-card">
             <div
               aria-hidden
-              className={cn("hidden gap-x-3 px-2 text-xs font-medium text-muted-foreground @2xl:grid", COLUMNS)}
+              className={cn("hidden gap-x-3 border-b border-border bg-muted/50 px-3 py-2.5 text-xs font-semibold text-muted-foreground @2xl:grid", COLUMNS)}
             >
               <span>Title</span>
               <span>State</span>
@@ -115,7 +115,7 @@ export function ListView({
               role="tree"
               aria-label={`Beads of ${project}`}
               onKeyDown={(event) => treeKeyDown(event, { toggle, enter: choose.enter, clear: filters.select === "" ? undefined : close })}
-              className="flex flex-col gap-1"
+              className="divide-y divide-border"
             >
               {rows.map((row) => (
                 <ListRow
@@ -129,7 +129,7 @@ export function ListView({
                 />
               ))}
             </ul>
-          </>
+          </div>
         )}
         {omitted > 0 && (
           <p className="text-sm text-muted-foreground">{`${omitted}${walkLimited ? "+" : ""} more not shown`}</p>

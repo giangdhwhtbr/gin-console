@@ -270,8 +270,8 @@ describe("BeadDetailPage", () => {
     const blockedLink = screen.getByRole("link", { name: "a-6" });
     expect(blockedLink).toHaveAttribute("href", "/beads/alpha/a-6");
     expect(screen.getByText("Blocked title")).toBeInTheDocument();
-    const depItem = depLink.closest("li");
-    const blockedItem = blockedLink.closest("li");
+    const depItem = depLink.closest("tr");
+    const blockedItem = blockedLink.closest("tr");
     if (depItem === null || blockedItem === null) throw new Error("the relation items are missing");
     expect(within(depItem).getByText("Open")).toBeInTheDocument();
     expect(within(blockedItem).getByText("Closed")).toBeInTheDocument();
@@ -318,7 +318,7 @@ describe("BeadDetailPage", () => {
     expect(strand).toHaveTextContent("1/2");
     expect(screen.getByText("Prep 1/1")).toBeInTheDocument();
     expect(screen.getAllByText("Prep", )).toHaveLength(1);
-    const row = (id: string) => screen.getByRole("link", { name: id }).closest("li") as HTMLElement;
+    const row = (id: string) => screen.getByRole("link", { name: id }).closest("tr") as HTMLElement;
     expect(within(row("p-1")).getByText("Prep")).toBeInTheDocument();
     expect(within(row("t-1")).queryByText("Prep")).toBeNull();
     expect(within(row("t-2")).queryByText("Prep")).toBeNull();
