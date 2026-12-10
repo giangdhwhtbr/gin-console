@@ -12,7 +12,7 @@ test('TC-UI-274: Calendar day across time zones', async ({ page, ev }) => {
   });
 
   await ev.step('1. Open `/milestones?project=alpha`', async () => {
-    await page.goto('/milestones?project=alpha');
+    await page.goto('/milestones?project=alpha&view=list');
     const m1 = page.getByRole('list', { name: 'Milestones' }).getByRole('listitem').filter({ hasText: 'm1' });
     await expect(m1).toContainText('1 Dec');
     await expect(m1).not.toContainText('30 Nov');

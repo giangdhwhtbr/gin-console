@@ -40,27 +40,41 @@ test('TC-UI-411: Short label (REQ-UI-055)', async ({ page, ev }, testInfo) => {
       });
     });
 
-  for (const [n, width] of [[1, 390], [2, 820]] as const) {
-    await ev.step(`${n}. Set the window to ${width}px wide${n === 1 ? ' and open \`/my-tasks?project=a\`' : ''}`, async () => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto('/my-tasks?project=a'); // a fresh load at each width: the shell lays out from the width it starts at
-      const link = mainNav(page).getByRole('link', { name: 'REQs (Requirements)', exact: true });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveText(/^REQs/);
-      const all = await measure();
-      expect(all).toHaveLength(7);
-      // measured overhang of each label beyond its own box, kept in the run's annotations (the pre-existing "Milestones" overhangs by about 2px in the rail)
-      testInfo.annotations.push({ type: `overhang ${width}px`, description: all.map((m) => `${m.name}=${m.overhang} (${m.text})`).join(' ') });
-      for (const m of all) {
-        expect(m.clipped, `${m.name} is clipped at ${width}px`).toBe(false);
-        expect(m.inViewport, `${m.name} leaves the window at ${width}px`).toBe(true);
-        expect(m.touches, `${m.name} overlaps another link at ${width}px`).toBe(false);
-        expect(m.overhang, `${m.name} overhangs its box by ${m.overhang}px at ${width}px`).toBeLessThanOrEqual(3);
-      }
-      // the new label itself stays inside its own box
-      expect(all.find((m) => m.name.startsWith('/requirements'))?.overhang).toBeLessThanOrEqual(1);
-    });
-  }
+  await ev.step('1. Set the window to 390px wide and open `/my-tasks?project=a`', async () => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('/my-tasks?project=a');
+    await expect(mainNav(page).getByRole('link', { name: 'Overview', exact: true })).toBeVisible();
+    const all = await measure();
+    expect(all).toHaveLength(4);
+    for (const m of all) {
+      expect(m.clipped, `${m.name} is clipped at 390px`).toBe(false);
+      expect(m.inViewport, `${m.name} leaves the window at 390px`).toBe(true);
+      expect(m.touches, `${m.name} overlaps another link at 390px`).toBe(false);
+      expect(m.overhang, `${m.name} overhangs its box by ${m.overhang}px at 390px`).toBeLessThanOrEqual(3);
+    }
+    await mainNav(page).getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('link', { name: 'Requirements', exact: true })).toBeVisible();
+  });
+
+  await ev.step('2. Set the window to 820px wide', async () => {
+    await page.setViewportSize({ width: 820, height: 900 });
+    await page.goto('/my-tasks?project=a'); // a fresh load at each width: the shell lays out from the width it starts at
+    const link = mainNav(page).getByRole('link', { name: 'REQs (Requirements)', exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveText(/^REQs/);
+    const all = await measure();
+    expect(all).toHaveLength(7);
+    // measured overhang of each label beyond its own box, kept in the run's annotations (the pre-existing "Milestones" overhangs by about 2px in the rail)
+    testInfo.annotations.push({ type: 'overhang 820px', description: all.map((m) => `${m.name}=${m.overhang} (${m.text})`).join(' ') });
+    for (const m of all) {
+      expect(m.clipped, `${m.name} is clipped at 820px`).toBe(false);
+      expect(m.inViewport, `${m.name} leaves the window at 820px`).toBe(true);
+      expect(m.touches, `${m.name} overlaps another link at 820px`).toBe(false);
+      expect(m.overhang, `${m.name} overhangs its box by ${m.overhang}px at 820px`).toBeLessThanOrEqual(3);
+    }
+    // the new label itself stays inside its own box
+    expect(all.find((m) => m.name.startsWith('/requirements'))?.overhang).toBeLessThanOrEqual(1);
+  });
 
   await ev.step('3. Set the window to 1440px wide', async () => {
     await page.setViewportSize({ width: 1440, height: 900 });

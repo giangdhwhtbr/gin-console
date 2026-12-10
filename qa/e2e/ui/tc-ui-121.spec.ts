@@ -56,7 +56,7 @@ test('TC-UI-121: Long id keeps the title', async ({ page, ev }) => {
     for (const [id, title] of [[EPIC, EPIC_TITLE], [CHILD, CHILD_TITLE]]) {
       const row = page.locator(`[data-id="${id}"]`);
       await expect(row).toBeVisible();
-      await expect(row.getByText(short(id), { exact: true })).toBeVisible();
+      await expect(row.getByText(id, { exact: true })).toBeVisible();
       const link = row.getByRole('link', { name: title });
       await expect(link).toBeVisible();
       const cell = row.locator('span[title]').filter({ hasText: title });

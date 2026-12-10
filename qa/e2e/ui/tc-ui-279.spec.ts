@@ -13,7 +13,7 @@ test('TC-UI-279: Plain labels in the Milestones list', async ({ page, ev }) => {
   });
 
   await ev.step('1. Open `/milestones?project=alpha`', async () => {
-    await page.goto('/milestones?project=alpha');
+    await page.goto('/milestones?project=alpha&view=list');
     const rows = page.getByRole('list', { name: 'Milestones' });
     const m1 = rows.getByRole('listitem').filter({ hasText: 'Alpha launch' });
     await expect(m1).toContainText('Commitment met 62%');

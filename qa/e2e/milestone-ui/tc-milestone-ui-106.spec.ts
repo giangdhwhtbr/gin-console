@@ -16,9 +16,10 @@ test('TC-MILESTONE-UI-106: Milestones unavailable', async ({ page, ev }) => {
   });
 
   await ev.step('2. Open /beads/P/ex-m2', async () => {
-    await page.goto('/beads/P/ex-m2');
-    await expect(page.getByRole('heading', { name: 'Title ex-m2' })).toBeVisible();
-    await expect(page.locator('main [data-state="deferred"]')).toHaveText('Deferred');
-    await expect(page.locator('main')).not.toContainText(/\b(Active|Planned|Scheduled)\b/);
+    await page.goto('/beads?project=P&view=list&select=ex-m2');
+    const panel = page.getByRole('complementary', { name: 'Bead details' });
+    await expect(panel.getByRole('heading', { name: 'Title ex-m2' })).toBeVisible();
+    await expect(panel.locator('[data-state="deferred"]')).toHaveText('Deferred');
+    await expect(panel).not.toContainText(/\b(Active|Planned|Scheduled)\b/);
   });
 });

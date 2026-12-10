@@ -1,6 +1,6 @@
 // TC: TC-MILESTONE-UI-105@6252963b
 import { test, expect } from '../evidence';
-import { bead, milestoneOption, stubApi } from '../support/api';
+import { bead, detail, milestoneOption, stubApi } from '../support/api';
 
 test('TC-MILESTONE-UI-105: Bead page of a milestone', async ({ page, ev }) => {
   // Preconditions: ex-m2 is an open milestone bead, kicked off 10 Nov 2026; the clock is 21 Nov 2026; the API reports it active.
@@ -9,6 +9,9 @@ test('TC-MILESTONE-UI-105: Bead page of a milestone', async ({ page, ev }) => {
     milestoneOptions: {
       milestones: [milestoneOption('ex-m2', { title: 'Example two', status: 'active', start: '2026-11-10', end: '2026-11-27' })],
       current: null,
+    },
+    milestone: {
+      'ex-m2': detail([], { id: 'ex-m2', title: 'Example two', status: 'active', start: '2026-11-10', end: '2026-11-27', kickoff: '2026-11-10' }),
     },
   });
   await page.route('**/api/beads/P/ex-m2**', async (route) => {

@@ -15,7 +15,7 @@ test('TC-UI-404: Next command on a ready task and its copy (REQ-UI-151)', async 
     await page.goto('/beads/P/t-1');
     await expect(page.getByText('Next', { exact: true })).toBeVisible();
     await expect(page.getByText(command, { exact: true })).toBeVisible();
-    const next = await page.getByRole('button', { name: 'Copy' }).boundingBox();
+    const next = await page.getByRole('button', { name: 'Copy', exact: true }).boundingBox();
     const graph = await page.getByRole('link', { name: 'View in graph' }).boundingBox();
     expect(next).not.toBeNull();
     expect(graph).not.toBeNull();
@@ -23,9 +23,9 @@ test('TC-UI-404: Next command on a ready task and its copy (REQ-UI-151)', async 
   });
 
   await ev.step('2. Click "Copy" in the header', async () => {
-    await page.getByRole('button', { name: 'Copy' }).click();
-    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Copied', exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
-    await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('button', { name: 'Copy', exact: true })).toBeVisible({ timeout: 5000 });
   });
 });

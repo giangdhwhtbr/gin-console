@@ -13,7 +13,7 @@ test('TC-UI-120: Cut text has a tooltip', async ({ page, ev }) => {
   });
 
   await ev.step('1. Open /milestones?project=alpha', async () => {
-    await page.goto('/milestones?project=alpha');
+    await page.goto('/milestones?project=alpha&view=list');
     const row = page.getByRole('list', { name: 'Milestones' }).getByRole('listitem');
     const cut = row.locator('span[title]').filter({ hasText: TITLE.slice(0, 20) });
     await expect(cut).toHaveCount(1);
