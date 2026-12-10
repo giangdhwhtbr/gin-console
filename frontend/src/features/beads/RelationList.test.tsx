@@ -33,6 +33,10 @@ describe("RelationList", () => {
     render(
       <RelationList title="Depends on" project="alpha" items={[{ id: "a-9", title: "Plain", status: "in_progress", type: "blocks" }]} />,
     );
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Id" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Title" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Status" })).toBeInTheDocument();
     expect(screen.getByText("Plain")).toBeInTheDocument();
     expect(screen.getByText("In progress")).toBeInTheDocument();
   });

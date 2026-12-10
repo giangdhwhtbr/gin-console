@@ -28,7 +28,7 @@ const SURFACES = ["background", "card", "muted"] as const;
 
 const EXACT = {
   light: {
-    background: "#F4F5F8", card: "#FFFFFF", muted: "#ECEEF3", border: "#DDE0E7", foreground: "#1B1D26",
+    background: "#FFFFFF", card: "#FFFFFF", muted: "#F3F4F8", border: "#E4E6EE", foreground: "#1B1D26",
     "muted-foreground": "#596072", primary: "#6A3DB8", identity: "#6A3DB8", "identity-wash": "#F4F0FC", input: "#7D8695",
     "state-ready": "#0E7A5C", "state-progress": "#2557D6", "state-blocked": "#AE500A", "state-deferred": "#646A78", destructive: "#B42318",
   },

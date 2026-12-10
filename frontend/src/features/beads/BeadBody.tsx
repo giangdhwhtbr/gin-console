@@ -40,7 +40,7 @@ export function BeadBody({ project, bead, overview = false }: { project: string;
 
   return (
     <>
-      {overview && <h2 className="m-0 text-base font-bold">Description</h2>}
+      {overview && <h2 className="m-0 text-base font-bold tracking-tight text-foreground">Description</h2>}
       {bead.description === null ? (
         <p className="text-muted-foreground">No description.</p>
       ) : (
