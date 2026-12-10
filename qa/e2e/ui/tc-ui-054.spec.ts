@@ -17,7 +17,7 @@ test('TC-UI-054: Epic with a prep task (REQ-UI-028)', async ({ page, ev }) => {
     await page.goto('/beads/alpha/e-1');
     await expect(page.getByRole('img', { name: '1 done, 1 ready of 2 tracks' })).toHaveAttribute('data-strand', '1/2');
     await expect(page.getByText('Prep 1/1')).toBeVisible();
-    const row = (id: string) => page.getByRole('listitem').filter({ has: page.getByRole('link', { name: id, exact: true }) });
+    const row = (id: string) => page.getByRole('row').filter({ has: page.getByRole('link', { name: id, exact: true }) });
     for (const id of ['t-1', 't-2', 'p-1']) await expect(row(id)).toBeVisible();
     await expect(row('p-1').getByText('Prep', { exact: true })).toBeVisible();
     await expect(row('t-1').getByText('Prep', { exact: true })).toHaveCount(0);
