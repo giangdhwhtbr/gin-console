@@ -10,16 +10,19 @@ export function MilestoneVelocity({ velocity: v }: { velocity: Velocity | null }
     v.planned_days_per_point !== null && `planned ${oneDecimal(v.planned_days_per_point)}`,
     v.accuracy !== null && `accuracy ${twoDecimals(v.accuracy)}`,
   ].filter(Boolean);
+  const spilled: Fact[] = v.spilled_points > 0 ? [{ label: "Spilled", hint: DEFINITIONS.spilled, value: `${v.spilled_points} pt` }] : [];
   const facts: Fact[] =
     v.committed_points === null
       ? [
           { label: "Kick-off", value: "Not kicked off" },
           { label: "Completed", value: `${v.completed_points} pt` },
+          ...spilled,
         ]
       : [
           { label: "Committed", value: `${v.committed_points} pt` },
           { label: "Completed", value: `${v.completed_points} pt` },
           { label: "Added", value: `${v.added_points} pt` },
+          ...spilled,
           { label: "Commitment met", hint: DEFINITIONS.commitmentMet, value: v.say_do === null ? "–" : percent(v.say_do) },
         ];
   if (v.days_per_point !== null) {

@@ -10,6 +10,7 @@ import { weekday } from "./format";
 import { childrenOf, type Zoom } from "./gantt";
 import { GanttChart } from "./GanttChart";
 import { MilestoneError } from "./MilestoneError";
+import { MovedOutEpics } from "./MovedOutEpics";
 import type { LoadState } from "./useLoad";
 
 const NO_CHILDREN: ReadonlyMap<string, readonly BeadSummary[]> = new Map();
@@ -82,7 +83,10 @@ export function GanttTab({
           Loading preview…
         </p>
       ) : (
-        <GanttChart project={project} plan={shown} preview={previewing} zoom={zoom} onZoom={onZoom} childBeads={childBeads} kinds={kinds} epicBeads={epicBeads} />
+        <>
+          <GanttChart project={project} plan={shown} preview={previewing} zoom={zoom} onZoom={onZoom} childBeads={childBeads} kinds={kinds} epicBeads={epicBeads} />
+          <MovedOutEpics project={project} movedOut={shown.moved_out} />
+        </>
       )}
     </div>
   );

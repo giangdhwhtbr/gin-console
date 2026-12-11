@@ -22,6 +22,7 @@ export const VELOCITY_COLORS = {
   completed: "var(--series-2)",
   daysPerPoint: "var(--series-3)",
   planned: "var(--series-4)",
+  spilled: "var(--series-5)",
 } as const;
 
 /** Bugs section series: opened is the alarming one, closed the done one. */

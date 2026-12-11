@@ -190,6 +190,8 @@ function Row({ project, milestone: m, today }: { project: string; milestone: Mil
   const date = (iso: string) => formatDate(iso, today);
   const warnings = m.warnings ?? 0;
   const sayDo = m.velocity?.say_do ?? null;
+  const movedOut = Math.max(m.epics.moved_out ?? 0, 0);
+  const epicCounts = toStrandCounts(m.status === "closed" ? m.epics : { ...m.epics, moved_out: undefined });
   return (
     <li
       className={cn(
@@ -222,8 +224,9 @@ function Row({ project, milestone: m, today }: { project: string; milestone: Mil
         <span className="col-span-2 text-sm text-destructive">{m.error}</span>
       ) : (
         <>
-          <span className="flex items-center text-sm">
-            <Strand counts={toStrandCounts(m.epics)} noun="epics" />
+          <span className="flex flex-col items-start gap-0.5 text-sm">
+            <Strand counts={epicCounts} noun="epics" />
+            {movedOut > 0 && <span className="text-xs text-muted-foreground">{`${movedOut} moved out`}</span>}
           </span>
           {warnings > 0 ? (
             <span className="inline-flex items-center gap-1 text-sm text-state-blocked">

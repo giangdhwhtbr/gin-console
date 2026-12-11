@@ -86,12 +86,38 @@ describe("Strand", () => {
   it("REQ-UI-138 the sentence leaves out the states counted 0", () => {
     expect(strandSentence({ done: 0, inProgress: 0, blocked: 0, ready: 2, deferred: 0 }, "epics")).toBe("2 ready of 2 epics");
   });
+
+  it("draws movedOut beads in muted order and includes them in the total and sentence", () => {
+    const { container } = render(<Strand counts={{ done: 7, inProgress: 0, blocked: 0, ready: 0, deferred: 0, movedOut: 5 }} noun="epics" />);
+    const shapes = Array.from(container.querySelectorAll("g[data-bead] > g[data-shape]")).map((g) => g.getAttribute("data-shape"));
+    expect(shapes).toEqual([...Array<string>(7).fill("done"), ...Array<string>(5).fill("moved_out")]);
+    expect(screen.getByText("7/12")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "7 done, 5 moved out of 12 epics" })).toHaveAttribute("data-strand", "7/12");
+  });
+
+  it("draws a movedOut segment above 16 items", () => {
+    const { container } = render(<Strand counts={{ done: 12, inProgress: 0, blocked: 0, ready: 0, deferred: 0, movedOut: 6 }} noun="epics" />);
+    const segments = Array.from(container.querySelectorAll("rect[data-segment]")).map((s) => s.getAttribute("data-segment"));
+    expect(segments).toEqual(["done", "movedOut"]);
+    expect(screen.getByText("12/18")).toBeInTheDocument();
+  });
 });
 
 describe("toStrandCounts", () => {
   it("REQ-UI-138 takes Ready from what the other states leave of the total", () => {
     expect(toStrandCounts({ total: 5, closed: 2 })).toEqual({ done: 2, inProgress: 0, blocked: 0, ready: 3, deferred: 0 });
     expect(toStrandCounts({ total: 5, closed: 2, in_progress: 1, blocked: 1 })).toMatchObject({ ready: 1 });
+  });
+
+  it("keeps moved_out apart from ready when included", () => {
+    expect(toStrandCounts({ total: 12, closed: 7, moved_out: 5 })).toEqual({
+      done: 7,
+      inProgress: 0,
+      blocked: 0,
+      ready: 0,
+      deferred: 0,
+      movedOut: 5,
+    });
   });
 
   it("REQ-UI-138 never gives a negative count from inconsistent input", () => {

@@ -77,10 +77,11 @@ def with_epic_states(listing: MilestoneList, snapshot: Snapshot | None) -> Miles
                 "deferred": now.deferred,
             }
         else:
+            spilled = epics.moved_out if entry.status == "closed" else 0
             update = {
                 "in_progress": 0,
                 "blocked": 0,
-                "ready": max(epics.total - epics.closed, 0),
+                "ready": max(epics.total - epics.closed - spilled, 0),
                 "deferred": 0,
             }
         entries.append(entry.model_copy(update={"epics": epics.model_copy(update=update)}))

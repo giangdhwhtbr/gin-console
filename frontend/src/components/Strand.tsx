@@ -4,45 +4,77 @@ import { cn } from "@/lib/utils";
 import { GLYPH_COLOR, glyphShape, type GlyphState } from "./StateGlyph";
 import { Hint } from "./ui/tooltip";
 
-export type StrandCounts = { done: number; inProgress: number; blocked: number; ready: number; deferred: number };
+export type StrandCounts = { done: number; inProgress: number; blocked: number; ready: number; deferred: number; movedOut?: number };
 type StrandNoun = "tracks" | "epics" | "beads";
 
 /** The order of the beads of a strand (REQ-UI-138). */
-export const STRAND_ORDER = ["done", "inProgress", "blocked", "ready", "deferred"] as const;
-const GLYPH_OF: Record<(typeof STRAND_ORDER)[number], GlyphState> = {
+export const STRAND_ORDER = ["done", "inProgress", "blocked", "ready", "deferred", "movedOut"] as const;
+type StrandKey = (typeof STRAND_ORDER)[number];
+const GLYPH_OF: Record<Exclude<StrandKey, "movedOut">, GlyphState> = {
   done: "done",
   inProgress: "in_progress",
   blocked: "blocked",
   ready: "ready",
   deferred: "deferred",
 };
-const WORD_OF: Record<(typeof STRAND_ORDER)[number], string> = {
+const WORD_OF: Record<StrandKey, string> = {
   done: "done",
   inProgress: "in progress",
   blocked: "blocked",
   ready: "ready",
   deferred: "deferred",
+  movedOut: "moved out",
 };
 /** Above this many items the strand draws one segment per state. */
 const MAX_BEADS = 16;
 
 const atLeastZero = (n: number | undefined): number => Math.max(n ?? 0, 0);
+const countOf = (c: StrandCounts, key: StrandKey): number => atLeastZero(c[key]);
+
+function beadShape(key: StrandKey, cx: number, cy: number, r: number): ReactElement {
+  if (key === "movedOut") {
+    return (
+      <g data-shape="moved_out">
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--color-muted-foreground)" strokeWidth={1.5} strokeDasharray="2 2" />
+        <path
+          d={`M${cx - r * 0.45} ${cy}h${r * 0.9}m${-r * 0.35} ${-r * 0.35}l${r * 0.35} ${r * 0.35}l${-r * 0.35} ${r * 0.35}`}
+          fill="none"
+          stroke="var(--color-muted-foreground)"
+          strokeWidth={1.3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    );
+  }
+  const state = GLYPH_OF[key];
+  return glyphShape(state, cx, cy, r, GLYPH_COLOR[state]);
+}
 
 /** The strand counts of a `child_counts`; a missing Ready is what is left of the total. */
-export function toStrandCounts(c: { total: number; closed: number; in_progress?: number; blocked?: number; ready?: number; deferred?: number }): StrandCounts {
+export function toStrandCounts(c: {
+  total: number;
+  closed: number;
+  in_progress?: number;
+  blocked?: number;
+  ready?: number;
+  deferred?: number;
+  moved_out?: number;
+}): StrandCounts {
   const done = atLeastZero(c.closed);
   const inProgress = atLeastZero(c.in_progress);
   const blocked = atLeastZero(c.blocked);
   const deferred = atLeastZero(c.deferred);
-  const ready = c.ready === undefined ? atLeastZero(c.total - done - inProgress - blocked - deferred) : atLeastZero(c.ready);
-  return { done, inProgress, blocked, ready, deferred };
+  const movedOut = atLeastZero(c.moved_out);
+  const ready = c.ready === undefined ? atLeastZero(c.total - done - inProgress - blocked - deferred - movedOut) : atLeastZero(c.ready);
+  return movedOut > 0 ? { done, inProgress, blocked, ready, deferred, movedOut } : { done, inProgress, blocked, ready, deferred };
 }
 
-export const strandTotal = (c: StrandCounts): number => c.done + c.inProgress + c.blocked + c.ready + c.deferred;
+export const strandTotal = (c: StrandCounts): number => c.done + c.inProgress + c.blocked + c.ready + c.deferred + atLeastZero(c.movedOut);
 
 /** "2 done, 1 in progress, 1 blocked, 3 ready", without the states counted 0. */
 export function strandWords(c: StrandCounts): string {
-  const parts = STRAND_ORDER.filter((s) => c[s] > 0).map((s) => `${c[s]} ${WORD_OF[s]}`);
+  const parts = STRAND_ORDER.filter((s) => countOf(c, s) > 0).map((s) => `${countOf(c, s)} ${WORD_OF[s]}`);
   return parts.length === 0 ? "0 done" : parts.join(", ");
 }
 
@@ -73,20 +105,20 @@ export function Strand({
   const height = 2 * r + 4;
   const y = height / 2;
   const sentence = strandSentence(counts, noun);
-  const present = STRAND_ORDER.filter((s) => counts[s] > 0);
+  const present = STRAND_ORDER.filter((s) => countOf(counts, s) > 0);
 
   let drawing: ReactElement;
   let width: number;
   const step = 2 * r + gap;
   if (total <= MAX_BEADS && (maxWidth === undefined || total * step + 6 <= maxWidth)) {
     width = total * step + 6;
-    const beads = STRAND_ORDER.flatMap((s) => Array.from({ length: counts[s] }, (_, i) => ({ s, i })));
+    const beads = STRAND_ORDER.flatMap((s) => Array.from({ length: countOf(counts, s) }, (_, i) => ({ s, i })));
     drawing = (
       <>
         <path d={`M1 ${y}H${width - 1}`} stroke="var(--border)" strokeWidth={1.5} fill="none" />
         {beads.map(({ s, i }, at) => (
           <g key={`${s}-${i}`} data-bead>
-            {glyphShape(GLYPH_OF[s], 3 + r + at * step, y, r, GLYPH_COLOR[GLYPH_OF[s]])}
+            {beadShape(s, 3 + r + at * step, y, r)}
           </g>
         ))}
       </>
@@ -97,13 +129,13 @@ export function Strand({
     // every present state keeps at least 1px, taken out of the room the others share
     const room = width - 2 * (present.length - 1) - present.length;
     const h = r * 1.6;
-    const widths = present.map((s) => 1 + (room * counts[s]) / total);
+    const widths = present.map((s) => 1 + (room * countOf(counts, s)) / total);
     drawing = (
       <>
         {present.map((s, i) => {
           const w = widths[i];
           const at = widths.slice(0, i).reduce((sum, each) => sum + each + 2, 0);
-          const color = GLYPH_COLOR[GLYPH_OF[s]];
+          const color = s === "movedOut" ? "var(--color-muted-foreground)" : GLYPH_COLOR[GLYPH_OF[s]];
           const filled = s === "done" || s === "inProgress" || s === "blocked";
           return (
             <rect
@@ -117,7 +149,7 @@ export function Strand({
               fill={filled ? color : "var(--card)"}
               stroke={filled ? "none" : color}
               strokeWidth={1.5}
-              strokeDasharray={s === "deferred" ? "3 2.5" : undefined}
+              strokeDasharray={s === "deferred" || s === "movedOut" ? "3 2.5" : undefined}
             />
           );
         })}
@@ -138,7 +170,7 @@ export function Strand({
             {present.map((s, i) => (
               <span key={s}>
                 {i > 0 && ", "}
-                {s === "done" ? <b>{`${counts[s]} ${WORD_OF[s]}`}</b> : `${counts[s]} ${WORD_OF[s]}`}
+                {s === "done" ? <b>{`${countOf(counts, s)} ${WORD_OF[s]}`}</b> : `${countOf(counts, s)} ${WORD_OF[s]}`}
               </span>
             ))}
           </span>

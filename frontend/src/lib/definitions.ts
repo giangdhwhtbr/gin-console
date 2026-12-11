@@ -14,6 +14,7 @@ export const DEFINITIONS = {
   comments: "Comments: how many comments the bead has.",
   images: "Images: screenshots of this bead the console can show, from files on the console host and attachments in the shared store.",
   commitmentMet: "Commitment met: the share of the points committed at kick-off that were completed.",
+  spilled: "Spilled: story points of epics moved out of the milestone after kick-off.",
   parallelLanes: "Parallel lanes: how many lines of work the forecast runs at the same time.",
   notEstimated: "Not estimated: open epics with no estimate in days.",
   daysPerPoint: "Days per point: working days spent per story point, measured on finished epics.",

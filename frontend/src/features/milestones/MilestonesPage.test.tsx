@@ -247,7 +247,7 @@ describe("MilestonesPage", () => {
   });
 
   it("REQ-MILESTONE-UI-001 say/do", async () => {
-    const v = { committed_points: 13, completed_points: 8, added_points: 3, say_do: 0.62, days_per_point: 1.4, planned_days_per_point: 1.2, accuracy: 0.86 };
+    const v = { committed_points: 13, completed_points: 8, added_points: 3, spilled_points: 0, spilled_epics: [], say_do: 0.62, days_per_point: 1.4, planned_days_per_point: 1.2, accuracy: 0.86 };
     open(
       json(
         list([
@@ -264,6 +264,31 @@ describe("MilestonesPage", () => {
       expect(within(row).getByText("–", { selector: "span.tabular-nums" })).toBeInTheDocument();
     }
     expect(within(screen.getByRole("list", { name: "Milestones" })).getByText("Commitment met", { selector: "li[aria-hidden] span" })).toBeInTheDocument();
+  });
+
+  it("draws moved-out epics in the strand of a closed milestone and as a note on an open milestone", async () => {
+    open(
+      json(
+        list([
+          entry("m-1", {
+            title: "Sprint 1",
+            status: "closed",
+            epics: { total: 12, closed: 7, moved_out: 5, in_progress: 0, blocked: 0, ready: 0, deferred: 0 },
+          }),
+          entry("m-2", {
+            title: "Sprint 2",
+            status: "active",
+            epics: { total: 6, closed: 2, moved_out: 1, in_progress: 1, blocked: 0, ready: 3, deferred: 0 },
+          }),
+        ]),
+      ),
+    );
+    const closed = await rowOf("Sprint 1");
+    expect(within(closed).getByRole("img", { name: "7 done, 5 moved out of 12 epics" })).toHaveTextContent("7/12");
+    expect(within(closed).getByText("5 moved out")).toBeInTheDocument();
+    const active = await rowOf("Sprint 2");
+    expect(within(active).getByRole("img", { name: "2 done, 1 in progress, 3 ready of 6 epics" })).toHaveTextContent("2/6");
+    expect(within(active).getByText("1 moved out")).toBeInTheDocument();
   });
 
   it("REQ-MILESTONE-UI-001 older gin-workflow: a dash for lanes", async () => {
