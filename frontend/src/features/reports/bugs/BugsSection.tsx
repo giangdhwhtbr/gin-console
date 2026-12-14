@@ -8,6 +8,7 @@ import { BarRows, type BarRow } from "../BarRows";
 import { BUG_COLORS } from "../colors";
 import { Figures } from "../Figures";
 import { beadPath, formatPercent } from "../format";
+import { ExportBugsMenu } from "./ExportBugsMenu";
 import type { BugEpic, BugsReport, EpicRef } from "./bugsApi";
 
 const PAGE = 20;
@@ -153,16 +154,19 @@ export function BugsSection({ project, report }: { project: string; report: Bugs
   const none = "No bugs in this scope";
   return (
     <div className="flex flex-col gap-8">
-      <Figures
-        hints={HINTS}
-        items={[
-          ["Opened", String(figures.opened)],
-          ["Closed", String(figures.closed)],
-          ["Open now", String(figures.open_now)],
-          ["Oldest open", days(figures.oldest_open_days)],
-          ["Median days to close", days(figures.median_close_days)],
-        ]}
-      />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <Figures
+          hints={HINTS}
+          items={[
+            ["Opened", String(figures.opened)],
+            ["Closed", String(figures.closed)],
+            ["Open now", String(figures.open_now)],
+            ["Oldest open", days(figures.oldest_open_days)],
+            ["Median days to close", days(figures.median_close_days)],
+          ]}
+        />
+        <ExportBugsMenu project={project} milestone={report.milestone} days={report.days} />
+      </div>
       <Block id="bugs-weeks" title="Bugs per week">
         {figures.opened === 0 && figures.closed === 0 ? <Empty text={none} /> : <Weeks report={report} />}
       </Block>

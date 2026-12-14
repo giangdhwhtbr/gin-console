@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from gin_console.beads.milestones import parse_date
 from gin_console.beads.models import ChildCounts
 from gin_console.beads.prep import is_prep
+from gin_console.reports.bugs import is_bug
 from gin_console.reports.history import milestone_on, points_on
 from gin_console.reports.models import (
     BeadsKpi,
@@ -257,7 +258,7 @@ def changes(
         ]
         before = here
     for bead, epic in pairs:
-        if bead.issue_type == "bug" and first < day_of(bead.created_at) <= last:
+        if is_bug(bead) and first < day_of(bead.created_at) <= last:
             items.append(
                 _item(
                     day_of(bead.created_at),

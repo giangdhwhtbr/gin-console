@@ -653,3 +653,14 @@ def test_reports_024_an_entry_without_before_and_after_is_no_item() -> None:
     history = [{"from": None, "to": None, "at": "2026-11-17T08:00:00Z"}]
     beads = [M2, mk("e-6", "epic", parent="m2", points_history=history)]
     assert status(beads).changes.items == []
+
+
+def test_not_bug_label_is_excluded_from_status_bug_added() -> None:
+    beads = [
+        M2,
+        mk("e-1", "epic", parent="m2"),
+        mk("b-1", "bug", parent="e-1", created_at="2026-11-18"),
+        mk("b-2", "bug", parent="e-1", created_at="2026-11-19", labels=["not:bug"]),
+    ]
+    items = [c.id for c in status(beads).changes.items if c.kind == "bug_added"]
+    assert items == ["b-1"]

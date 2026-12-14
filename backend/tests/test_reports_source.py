@@ -203,3 +203,21 @@ def test_reports_019_bug_without_created_at_counts_on_the_minimum_date() -> None
     del bug["created_at"]
     one = _by_id([row("a-1"), bug])["a-1"]
     assert (one.bugs, one.bug_days) == (1, [date.min])
+
+
+def test_not_bug_label_is_excluded_from_discovered_from_bug_counts() -> None:
+    real_bug = row(
+        "b-1",
+        issue_type="bug",
+        labels=["ui"],
+        dependencies=[dep("b-1", "a-1", "discovered-from")],
+    )
+    excluded = row(
+        "b-2",
+        issue_type="bug",
+        labels=["not:bug"],
+        dependencies=[dep("b-2", "a-1", "discovered-from")],
+    )
+    one = _by_id([row("a-1"), real_bug, excluded])["a-1"]
+    assert one.bugs == 1
+    assert len(one.bug_days) == 1

@@ -3,9 +3,11 @@
 import re
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from gin_console.auth.access import ProjectsOf
 from gin_console.beads.service import KeyedCache
@@ -13,6 +15,7 @@ from gin_console.beads.snapshot import SnapshotStore
 from gin_console.beads.source import BeadsError
 from gin_console.config import ProjectEntry, Settings
 from gin_console.reports.bugs import build_bugs
+from gin_console.reports.bugs_export import build_bugs_export, to_bugs_csv, to_bugs_xlsx
 from gin_console.reports.interactions import InteractionStore
 from gin_console.reports.models import BugsReport, Report, ReportBead, StatusReport, TeamReport
 from gin_console.reports.scope import (
@@ -30,6 +33,17 @@ from gin_console.reports.team import build_team
 TTL = timedelta(seconds=60)
 PERIODS = {"7": 7, "30": 30, "90": 90}
 _MILESTONE = re.compile(r"[A-Za-z0-9._-]{1,200}")
+XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+BugsExportFormat = Literal["xlsx", "csv"]
+_UNSAFE_FILENAME = re.compile(r"[^A-Za-z0-9._-]")
+
+
+def _attachment(filename: str) -> str:
+    """`filename="..."` for plain names; ASCII fallback plus RFC 5987 `filename*` otherwise."""
+    plain = _UNSAFE_FILENAME.sub("_", filename)
+    if plain == filename:
+        return f'attachment; filename="{filename}"'
+    return f"attachment; filename=\"{plain}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
 def _message(exc: BeadsError | RecursionError) -> str:
@@ -171,5 +185,34 @@ def build_router(
             )
         except (BeadsError, RecursionError) as exc:
             return JSONResponse(status_code=502, content={"error": _message(exc)})
+
+    @router.get("/reports/bugs/export")
+    def export_bugs(
+        request: Request,
+        format: BugsExportFormat,
+        project: str | None = None,
+        milestone: str | None = None,
+        days: str | None = None,
+    ) -> Response:
+        entry = find(request, project)
+        scope = parse_scope(milestone, days)
+        if isinstance(scope, JSONResponse):
+            return scope
+        try:
+            doc = build_bugs_export(beads_of(entry), now=clock(), project=entry.name, scope=scope)
+        except (BeadsError, RecursionError) as exc:
+            return JSONResponse(status_code=502, content={"error": _message(exc)})
+        report = doc.report
+        if report.milestone is not None:
+            stem = f"{entry.name}-{report.milestone}-bugs"
+        elif report.days is not None:
+            stem = f"{entry.name}-{report.days}d-bugs"
+        else:
+            stem = f"{entry.name}-bugs"
+        name = f"{stem}-{report.today.isoformat()}.{format}"
+        headers = {"Content-Disposition": _attachment(name)}
+        if format == "xlsx":
+            return Response(to_bugs_xlsx(doc), media_type=XLSX_TYPE, headers=headers)
+        return Response(to_bugs_csv(doc), media_type="text/csv; charset=utf-8", headers=headers)
 
     return router

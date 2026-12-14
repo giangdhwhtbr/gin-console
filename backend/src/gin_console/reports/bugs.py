@@ -26,10 +26,13 @@ from gin_console.reports.scope import (
     select_milestone,
 )
 
+NOT_BUG_LABEL = "not:bug"
+
 
 def is_bug(bead: ReportBead) -> bool:
-    """Merge gates are already left out by `read_beads` (REQ-BEADS-019)."""
-    return bead.issue_type == "bug"
+    """Merge gates are already left out by `read_beads` (REQ-BEADS-019).
+    Beads carrying the `not:bug` label are excluded from bug reports and metrics."""
+    return bead.issue_type == "bug" and NOT_BUG_LABEL not in bead.labels
 
 
 def source_epic(tree: Tree, bug: ReportBead) -> ReportBead | None:

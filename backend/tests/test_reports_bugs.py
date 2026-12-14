@@ -391,3 +391,19 @@ def test_req_reports_042_open_bugs_ignore_the_period() -> None:
     got = report(rows, PeriodScope(7))
     assert got.figures.opened == 0 and got.figures.open_now == 1
     assert [b.age_days for b in got.open] == [324]
+
+
+def test_not_bug_label_is_excluded_from_bugs_report() -> None:
+    rows = [
+        row("e-1", issue_type="epic", title="One"),
+        bug("b-1", "2026-11-20", parent="e-1"),
+        bug("b-2", "2026-11-21", parent="e-1", labels=["not:bug"]),
+        closed_bug("b-3", "2026-11-19", "2026-11-22", parent="e-1", labels=["triage", "not:bug"]),
+    ]
+    got = report(rows, PeriodScope(7))
+    assert got.figures.total == 1
+    assert got.figures.opened == 1
+    assert got.figures.closed == 0
+    assert got.figures.open_now == 1
+    assert [b.id for b in got.open] == ["b-1"]
+    assert [(e.id, e.opened, e.closed, e.open_now) for e in got.epics] == [("e-1", 1, 0, 1)]

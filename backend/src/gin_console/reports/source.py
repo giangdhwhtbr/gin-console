@@ -13,6 +13,7 @@ from gin_console.beads.kinds import points_of
 from gin_console.beads.lanes import is_merge_gate
 from gin_console.beads.models import ChildCounts
 from gin_console.beads.snapshot import BLOCKING, Snapshot
+from gin_console.reports.bugs import NOT_BUG_LABEL
 from gin_console.reports.history import parse_moves, parse_points
 from gin_console.reports.models import ReportBead
 
@@ -74,8 +75,14 @@ def _bug_days(ident: str, snapshot: Snapshot) -> list[date]:
     """Local creation dates of the bugs with a `discovered-from` dependency on `ident`."""
     days: list[date] = []
     for issue, kind in snapshot.dependents.get(ident, []):
-        made = _stamp(snapshot.rows.get(issue, {}).get("created_at"))
-        if kind == "discovered-from" and snapshot.rows.get(issue, {}).get("issue_type") == "bug":
+        row = snapshot.rows.get(issue, {})
+        labels = row.get("labels")
+        if (
+            kind == "discovered-from"
+            and row.get("issue_type") == "bug"
+            and not (isinstance(labels, list) and NOT_BUG_LABEL in labels)
+        ):
+            made = _stamp(row.get("created_at"))
             days.append(made.astimezone().date() if made else date.min)
     return days
 

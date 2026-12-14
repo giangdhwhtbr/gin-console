@@ -139,3 +139,57 @@ def test_req_reports_039_api_unreadable_then_readable(tmp_path: Path) -> None:
     failed = get(api)
     assert failed.status_code == 502 and failed.json() == {"error": "boom"}
     assert get(api).status_code == 200  # the failure was not cached
+
+
+def test_bugs_export_api_csv_and_xlsx_exclude_not_bug(tmp_path: Path) -> None:
+    fake = FakeExport(
+        [
+            milestone("m2", "2026-11-16", "2026-12-04", meta={"kickoff": "2026-11-16"}),
+            bead("e1", issue_type="epic", title="Epic one", parent="m2"),
+            bead(
+                "b1",
+                issue_type="bug",
+                title="Real bug",
+                created_at="2026-11-20T12:00:00Z",
+                parent="e1",
+            ),
+            bead(
+                "b2",
+                issue_type="bug",
+                title="False alarm",
+                labels=["not:bug"],
+                created_at="2026-11-21T12:00:00Z",
+                parent="e1",
+            ),
+        ]
+    )
+    api = api_for(tmp_path, fake)
+
+    csv_resp = api.get("/api/reports/bugs/export", params={"project": "alpha", "format": "csv"})
+    assert csv_resp.status_code == 200
+    assert csv_resp.headers["content-type"] == "text/csv; charset=utf-8"
+    assert (
+        csv_resp.headers["content-disposition"]
+        == 'attachment; filename="alpha-m2-bugs-2026-11-25.csv"'
+    )
+    assert "b1" in csv_resp.text
+    assert "b2" not in csv_resp.text
+
+    xlsx_resp = api.get(
+        "/api/reports/bugs/export", params={"project": "alpha", "days": "7", "format": "xlsx"}
+    )
+    assert xlsx_resp.status_code == 200
+    assert (
+        xlsx_resp.headers["content-type"]
+        == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    assert (
+        xlsx_resp.headers["content-disposition"]
+        == 'attachment; filename="alpha-7d-bugs-2026-11-25.xlsx"'
+    )
+    assert xlsx_resp.content[:2] == b"PK"
+
+    bad_format = api.get("/api/reports/bugs/export", params={"project": "alpha", "format": "pdf"})
+    assert bad_format.status_code == 422
+    bad_project = api.get("/api/reports/bugs/export", params={"project": "nope", "format": "csv"})
+    assert bad_project.status_code == 404

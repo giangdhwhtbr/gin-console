@@ -64,6 +64,7 @@ PROJECT_ROUTES = [
     ("/api/reports/team", "/api/reports/team?project=b"),
     ("/api/reports/status", "/api/reports/status?project=b"),
     ("/api/reports/bugs", "/api/reports/bugs?project=b"),
+    ("/api/reports/bugs/export", "/api/reports/bugs/export?project=b&format=csv"),
     ("/api/qa/cases", "/api/qa/cases?project=b"),
     ("/api/qa/cases/{project}/{case_id}", "/api/qa/cases/b/TC-UI-001"),
     (

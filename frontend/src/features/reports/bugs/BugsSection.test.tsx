@@ -102,6 +102,12 @@ describe("BugsSection", () => {
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByRole("term")).toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Export bugs" })).toBeNull();
+  });
+
+  it("shows the Export bugs menu when the project has bugs", () => {
+    show(bugsReport());
+    expect(screen.getByRole("button", { name: "Export bugs" })).toBeInTheDocument();
   });
 
   it("REQ-REPORTS-044 only old open bugs: no bars, the epic row, and the bug", () => {
