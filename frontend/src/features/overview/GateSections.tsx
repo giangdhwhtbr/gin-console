@@ -27,6 +27,8 @@ export function useGates(projects: readonly ProjectOverview[]) {
 type Gates = ReturnType<typeof useGates>;
 const okOf = (answer: Answer<EpicWorkflow> | undefined) => (answer?.status === "ok" ? answer.data : null);
 
+const PROJECT_TAG = "rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground";
+
 export function GatesSection({ gates }: { gates: Gates }) {
   const rows = gates.epics.flatMap(({ project, epic, key }) => {
     const workflow = okOf(gates.answers.get(key));
@@ -35,8 +37,8 @@ export function GatesSection({ gates }: { gates: Gates }) {
     const content = (
       <>
         <BeadLink project={project} {...epic} />
-        <span className="text-xs text-muted-foreground">{project}</span>
-        <span>{issues.join(", ")}</span>
+        <span className={PROJECT_TAG}>{project}</span>
+        <span className="text-xs text-state-blocked sm:ml-auto">{issues.join(", ")}</span>
       </>
     );
     return [{ key, id: epic.id, content }];
@@ -66,10 +68,14 @@ export function WaiversSection({ gates }: { gates: Gates }) {
       content: (
         <>
           <BeadLink project={project} {...epic} />
-          <span className="text-xs text-muted-foreground">{project}</span>
+          <span className={PROJECT_TAG}>{project}</span>
           {/* a waiver that is not of a gate is of a reviewed bead */}
-          {Object.hasOwn(workflow.gates, subject) ? <span>{subject}</span> : <BeadLink project={project} id={subject} />}
-          <span>{reason}</span>
+          {Object.hasOwn(workflow.gates, subject) ? (
+            <span className="font-mono text-xs text-muted-foreground">{subject}</span>
+          ) : (
+            <BeadLink project={project} id={subject} />
+          )}
+          <span className="text-muted-foreground">{reason}</span>
         </>
       ),
     }));

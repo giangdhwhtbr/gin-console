@@ -7,6 +7,14 @@ export type ActiveBead = Named & { assignee: string | null };
 export type AgingBead = ActiveBead & { days: number };
 export type BlockedBead = AgingBead & { blocker: Blocker | null };
 export type ReadyBead = Named & { priority: number | null };
+export type CreatedBead = Named & {
+  issue_type: string;
+  status: string;
+  blocked: boolean;
+  assignee: string | null;
+  priority: number | null;
+  created_at: string;
+};
 export type ProjectOverview = {
   name: string;
   error: string | null;
@@ -17,6 +25,7 @@ export type ProjectOverview = {
   unassigned: ReadyBead[];
   in_progress: ActiveBead[];
   epics: Named[];
+  created_today: CreatedBead[];
 };
 export type Overview = { generated_at: string; aging_days: number; projects: ProjectOverview[] };
 
@@ -27,6 +36,13 @@ const isAging = (value: unknown): value is object => isActive(value) && isFinite
 const isBlocker = (value: unknown) => value === null || (isNamed(value) && isString(field(value, "person")));
 const isBlocked = (value: unknown) => isAging(value) && isBlocker(field(value, "blocker"));
 const isReady = (value: unknown) => isNamed(value) && (field(value, "priority") === null || isFiniteNumber(field(value, "priority")));
+const isCreated = (value: unknown) =>
+  isActive(value) &&
+  isString(field(value, "issue_type")) &&
+  isString(field(value, "status")) &&
+  typeof field(value, "blocked") === "boolean" &&
+  (field(value, "priority") === null || isFiniteNumber(field(value, "priority"))) &&
+  isString(field(value, "created_at"));
 const every = (value: unknown, check: (item: unknown) => boolean) => Array.isArray(value) && value.every(check);
 
 function isProject(value: unknown): boolean {
@@ -40,7 +56,8 @@ function isProject(value: unknown): boolean {
     every(field(value, "aging"), isAging) &&
     every(field(value, "unassigned"), isReady) &&
     every(field(value, "in_progress"), isActive) &&
-    every(field(value, "epics"), isNamed)
+    every(field(value, "epics"), isNamed) &&
+    every(field(value, "created_today"), isCreated)
   );
 }
 

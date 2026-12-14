@@ -8,7 +8,7 @@ import { entry, list } from "@/features/milestones/milestoneFixtures";
 import type { EpicWorkflow } from "@/features/projects/api";
 import { statusKpis, statusReport } from "@/features/reports/status/statusFixtures";
 import { DEFINITIONS } from "@/lib/definitions";
-import type { AgingBead, BlockedBead, ProjectOverview } from "./api";
+import type { AgingBead, BlockedBead, CreatedBead, ProjectOverview } from "./api";
 import { OverviewPage } from "./OverviewPage";
 
 type Reply = Response | Promise<Response>;
@@ -36,10 +36,22 @@ const project = (name: string, over: Partial<ProjectOverview> = {}): ProjectOver
   unassigned: [],
   in_progress: [],
   epics: [],
+  created_today: [],
   ...over,
 });
 const aging = (id: string, days = 4, assignee: string | null = null): AgingBead => ({ id, title: `Title ${id}`, assignee, days });
 const blocked = (id: string, over: Partial<BlockedBead> = {}): BlockedBead => ({ ...aging(id), blocker: null, ...over });
+const created = (id: string, over: Partial<CreatedBead> = {}): CreatedBead => ({
+  id,
+  title: `Title ${id}`,
+  issue_type: "task",
+  status: "open",
+  blocked: false,
+  assignee: null,
+  priority: null,
+  created_at: "2026-11-23T09:00:00Z",
+  ...over,
+});
 const named = (id: string) => ({ id, title: `Title ${id}` });
 const active = (id: string, assignee: string | null) => ({ ...named(id), assignee });
 const workflow = (gates: Record<string, string> = {}, review_waivers: EpicWorkflow["review_waivers"] = []): EpicWorkflow => ({ stage: "execute", gates, warnings: [], review_waivers });
@@ -666,5 +678,65 @@ describe("OverviewPage place", () => {
     expect(other).toHaveFocus();
     other.remove();
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+});
+
+describe("OverviewPage created today", () => {
+  it("shows beads created today across projects newest first with metadata and bug badge", async () => {
+    stub({
+      projects: [
+        project("a", {
+          created_today: [
+            created("a-1", { created_at: "2026-11-23T08:15:00Z", assignee: "ann@x.com", priority: 1 }),
+          ],
+        }),
+        project("b", {
+          created_today: [
+            created("b-2", {
+              issue_type: "bug",
+              status: "in_progress",
+              created_at: "2026-11-23T11:45:00Z",
+              priority: 0,
+            }),
+          ],
+        }),
+      ],
+    });
+    page();
+    await screen.findByRole("heading", { name: "Created today (2)" });
+    const [first, second] = rowsIn("Created today (2)");
+    expect(first.dataset.id).toBe("b-2");
+    expect(within(first).getByRole("link", { name: /b-2 Title b-2/ })).toHaveAttribute("href", "/beads/b/b-2");
+    expect(within(first).getByText("bug")).toBeInTheDocument();
+    expect(within(first).getByText("P0")).toBeInTheDocument();
+    expect(within(first).getByText("b")).toBeInTheDocument();
+    expect(second.dataset.id).toBe("a-1");
+    expect(within(second).getByText("ann")).toBeInTheDocument();
+    expect(within(second).getByText("P1")).toBeInTheDocument();
+  });
+
+  it("caps at 10 rows and expands with Show all", async () => {
+    const items = Array.from({ length: 12 }, (_, i) =>
+      created(`c-${i + 1}`, { created_at: `2026-11-23T${String(i + 1).padStart(2, "0")}:00:00Z` }),
+    );
+    stub({ projects: [project("a", { created_today: items })] });
+    page();
+    await screen.findByRole("heading", { name: "Created today (12)" });
+    expect(rowsIn("Created today (12)")).toHaveLength(10);
+    expect(rowsIn("Created today (12)")[0].dataset.id).toBe("c-12");
+    fireEvent.click(within(section("Created today (12)")).getByRole("button", { name: "Show all" }));
+    expect(rowsIn("Created today (12)")).toHaveLength(12);
+    expect(within(section("Created today (12)")).queryByRole("button", { name: "Show all" })).toBeNull();
+  });
+
+  it("shows None when no beads were created today and explains the rule on focus", async () => {
+    const user = userEvent.setup();
+    stub({ projects: [project("a")] });
+    page();
+    await screen.findByRole("heading", { name: "Created today (0)" });
+    expect(within(section("Created today (0)")).getByText("None")).toBeInTheDocument();
+    const mark = within(screen.getByRole("heading", { name: "Created today (0)" })).getByText("Created today (0)");
+    await user.hover(mark);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(DEFINITIONS.overviewCreatedToday);
   });
 });

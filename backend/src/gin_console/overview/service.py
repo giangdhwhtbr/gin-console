@@ -10,6 +10,7 @@ from gin_console.overview.models import (
     ActiveBead,
     AgingBead,
     BlockedBead,
+    CreatedBead,
     Named,
     ProjectOverview,
     ReadyBead,
@@ -52,6 +53,10 @@ def build_overview(
         (b for b in beads if b.issue_type == "epic" and b.status == "in_progress"),
         key=lambda b: b.id,
     )
+    created_today = sorted(
+        (b for b in beads if b.issue_type != "milestone" and day_of(b.created_at) == today),
+        key=lambda b: (-b.created_at.timestamp(), b.id),
+    )
     return ProjectOverview(
         name=name,
         stale=stale,
@@ -74,4 +79,17 @@ def build_overview(
         unassigned=[ReadyBead(id=b.id, title=b.title, priority=b.priority) for b in ready],
         in_progress=[ActiveBead(id=b.id, title=b.title, assignee=b.assignee) for b in active],
         epics=[Named(id=b.id, title=b.title) for b in epics],
+        created_today=[
+            CreatedBead(
+                id=b.id,
+                title=b.title,
+                issue_type=b.issue_type,
+                status=b.status,
+                blocked=b.blocked,
+                assignee=b.assignee,
+                priority=b.priority,
+                created_at=b.created_at,
+            )
+            for b in created_today
+        ],
     )

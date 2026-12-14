@@ -11,6 +11,9 @@ const project = {
   unassigned: [{ id: "a-4", title: "T", priority: null }],
   in_progress: [{ id: "a-5", title: "T", assignee: "x" }],
   epics: [{ id: "a-6", title: "E" }],
+  created_today: [
+    { id: "a-7", title: "Fresh", issue_type: "task", status: "open", blocked: false, assignee: null, priority: 2, created_at: "2026-11-25T09:00:00Z" },
+  ],
 };
 
 function reply(body: unknown, status = 200) {
@@ -28,7 +31,7 @@ describe("fetchOverview", () => {
   });
 
   it("REQ-OVERVIEW-001 accepts a project with an error and empty lists beside a healthy one", async () => {
-    const failed = { name: "b", error: "bd not readable", stale: false, milestone: null, blocked: [], aging: [], unassigned: [], in_progress: [], epics: [] };
+    const failed = { name: "b", error: "bd not readable", stale: false, milestone: null, blocked: [], aging: [], unassigned: [], in_progress: [], epics: [], created_today: [] };
     const body = { generated_at: "2026-11-25T00:00:00Z", aging_days: 7, projects: [project, failed] };
     reply(body);
     await expect(fetchOverview()).resolves.toEqual(body);

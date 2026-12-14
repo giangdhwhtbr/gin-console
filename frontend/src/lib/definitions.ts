@@ -30,6 +30,7 @@ export const DEFINITIONS = {
   overviewWaivers: "Waivers: waived gates and reviews of epics in progress.",
   overviewUnassigned: "Unassigned ready: ready beads with no assignee; prep tasks, milestones, merge gates and epics split into tracks are left out.",
   overviewWorkload: "Work in progress: beads in progress and not blocked, per assignee; prep tasks, milestones, merge gates and epics split into tracks are left out.",
+  overviewCreatedToday: "Created today: beads created today (local date), newest first; milestones are left out.",
   bugsOpened: "Opened: bugs created in this scope, from every source. Bugs found later in Rework counts only the bugs linked discovered-from to a closed bead.",
   bugsClosed: "Closed: bugs closed in this scope, from every source. Bugs found later in Rework counts only the bugs linked discovered-from to a closed bead.",
   bugsOpenNow: "Open now: every open bug of the project, deferred ones included, whatever the scope.",

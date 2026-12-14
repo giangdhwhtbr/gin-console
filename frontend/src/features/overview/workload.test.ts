@@ -12,6 +12,7 @@ const project = (name: string, assignees: (string | null)[]): ProjectOverview =>
   unassigned: [],
   in_progress: assignees.map((assignee, i) => ({ id: `${name}-${i}`, title: "T", assignee })),
   epics: [],
+  created_today: [],
 });
 
 describe("workloadOf", () => {

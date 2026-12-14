@@ -72,32 +72,45 @@ export function MilestoneLines({ projects }: { projects: readonly ProjectOvervie
   const status = useKeyed(keys, loadStatus, statusSlots);
   const forecast = useKeyed(keys.filter((key) => status.get(key)?.status === "ok"), loadForecast, forecastSlots);
   return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-xl font-semibold">
+    <section className="flex min-w-0 flex-col gap-2.5">
+      <h2 className="text-xl font-semibold tracking-tight text-foreground">
         <Hint text={DEFINITIONS.overviewMilestones}>
-          <span tabIndex={0}>Milestones</span>
+          <span
+            tabIndex={0}
+            className="cursor-help rounded-sm decoration-border underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            Milestones
+          </span>
         </Hint>
       </h2>
-      <ul className="flex flex-col divide-y">
-        {readable.map(({ name, milestone }) => {
-          const key = milestone === null ? "" : keyOf(name, milestone);
-          return (
-            <li key={name} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
-              <span className="text-xs text-muted-foreground">{name}</span>
-              {milestone === null ? (
-                <span className="text-muted-foreground">No open milestone</span>
-              ) : (
-                <>
-                  <Link to={milestonePath(name, milestone.id)} className="min-w-0 hover:text-identity">
-                    {milestone.title}
-                  </Link>
-                  <Status id={milestone.id} status={status.get(key)} forecast={forecast.get(key)} />
-                </>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {readable.length > 0 && (
+        <ul className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-lg border border-border/80 bg-card">
+          {readable.map(({ name, milestone }) => {
+            const key = milestone === null ? "" : keyOf(name, milestone);
+            return (
+              <li
+                key={name}
+                className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5 px-3.5 py-2.5 text-sm transition-colors duration-150 hover:bg-muted/50"
+              >
+                <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">{name}</span>
+                {milestone === null ? (
+                  <span className="text-muted-foreground">No open milestone</span>
+                ) : (
+                  <>
+                    <Link
+                      to={milestonePath(name, milestone.id)}
+                      className="min-w-0 rounded-sm font-medium text-foreground transition-colors duration-150 hover:text-identity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      {milestone.title}
+                    </Link>
+                    <Status id={milestone.id} status={status.get(key)} forecast={forecast.get(key)} />
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

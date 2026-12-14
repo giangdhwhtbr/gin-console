@@ -226,3 +226,42 @@ def test_overview_006_two_overdue_earliest_end_first() -> None:
 def test_overview_006_undated_milestone_is_never_chosen() -> None:
     found = overview([bead("m1", issue_type="milestone")])
     assert found.milestone is None
+
+
+def test_created_today_includes_non_milestones_newest_first() -> None:
+    found = overview(
+        [
+            bead("old-1", created_at="2026-11-19T12:00:00Z"),
+            bead("m-1", issue_type="milestone", created_at="2026-11-20T09:00:00Z"),
+            bead("t-1", created_at="2026-11-20T08:00:00Z", priority=2),
+            bead(
+                "b-1",
+                issue_type="bug",
+                status="in_progress",
+                assignee="ann@example.com",
+                priority=1,
+                created_at="2026-11-20T11:30:00Z",
+            ),
+            bead(
+                "t-2",
+                status="closed",
+                created_at="2026-11-20T08:00:00Z",
+                closed_at="2026-11-20T10:00:00Z",
+            ),
+            bead(
+                "t-3",
+                status="blocked",
+                created_at="2026-11-20T10:00:00Z",
+            ),
+        ]
+    )
+    assert [b.id for b in found.created_today] == ["b-1", "t-3", "t-1", "t-2"]
+    first = found.created_today[0]
+    assert (first.issue_type, first.status, first.blocked, first.assignee, first.priority) == (
+        "bug",
+        "in_progress",
+        False,
+        "ann@example.com",
+        1,
+    )
+    assert found.created_today[1].blocked is True

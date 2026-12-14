@@ -37,6 +37,17 @@ class Named(BaseModel):
     title: str
 
 
+class CreatedBead(BaseModel):
+    id: str
+    title: str
+    issue_type: str
+    status: str
+    blocked: bool = False
+    assignee: str | None
+    priority: int | None
+    created_at: datetime
+
+
 class ProjectOverview(BaseModel):
     name: str
     error: str | None = None
@@ -47,6 +58,7 @@ class ProjectOverview(BaseModel):
     unassigned: list[ReadyBead] = Field(default_factory=list)
     in_progress: list[ActiveBead] = Field(default_factory=list)
     epics: list[Named] = Field(default_factory=list)
+    created_today: list[CreatedBead] = Field(default_factory=list)
 
 
 class Overview(BaseModel):
