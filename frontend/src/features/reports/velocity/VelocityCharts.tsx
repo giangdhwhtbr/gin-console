@@ -20,14 +20,15 @@ export function VelocityCharts({ points, selected }: { points: readonly Velocity
     id: p.id,
     Committed: p.velocity.committed_points,
     Completed: p.velocity.completed_points,
+    Spilled: p.velocity.spilled_points,
     "Days per point": p.velocity.days_per_point,
     "Planned days per point": p.velocity.planned_days_per_point,
   }));
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <section className="flex min-w-0 flex-col gap-2">
-        <h3 className="text-sm font-medium">Committed and completed points</h3>
-        <div role="img" aria-label={`Committed and completed points per milestone, as grouped columns${named}`}>
+        <h3 className="text-sm font-medium">Committed, completed and spilled points</h3>
+        <div role="img" aria-label={`Committed, completed and spilled points per milestone, as grouped columns${named}`}>
           <ChartBox height={220}>
             <BarChart data={data}>
               <CartesianGrid stroke="var(--color-border)" />
@@ -41,6 +42,11 @@ export function VelocityCharts({ points, selected }: { points: readonly Velocity
                 ))}
               </Bar>
               <Bar dataKey="Completed" fill={VELOCITY_COLORS.completed} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                {data.map((d) => (
+                  <Cell key={d.id} {...outline(d.id)} />
+                ))}
+              </Bar>
+              <Bar dataKey="Spilled" fill={VELOCITY_COLORS.spilled} radius={[4, 4, 0, 0]} isAnimationActive={false}>
                 {data.map((d) => (
                   <Cell key={d.id} {...outline(d.id)} />
                 ))}

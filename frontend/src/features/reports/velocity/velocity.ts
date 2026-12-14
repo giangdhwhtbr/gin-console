@@ -2,11 +2,11 @@ import type { MilestoneList, Velocity } from "@/features/milestones/api";
 
 export type VelocityPoint = { id: string; title: string; start: string | null; velocity: Velocity };
 
-/** REQ-REPORTS-018: the milestones with a commitment or completed points, oldest start first (no start last). */
+/** REQ-REPORTS-018: the milestones with a commitment, completed points, or spilled points, oldest start first (no start last). */
 export function velocityMilestones(list: MilestoneList): VelocityPoint[] {
   return list.milestones
     .flatMap((m) =>
-      m.velocity !== null && (m.velocity.committed_points !== null || m.velocity.completed_points > 0)
+      m.velocity !== null && (m.velocity.committed_points !== null || m.velocity.completed_points > 0 || m.velocity.spilled_points > 0)
         ? [{ id: m.id, title: m.title, start: m.start, velocity: m.velocity }]
         : [],
     )

@@ -495,7 +495,7 @@ describe("MilestonePage", () => {
   const headerOf = async () => (await screen.findByRole("heading", { name: "Beta readiness" })).closest("header") ?? document.body;
 
   it("REQ-MILESTONE-UI-021 Kicked off", async () => {
-    open({ ...OVERFLOW, velocity: { committed_points: 13, completed_points: 8, added_points: 3, say_do: 0.62, days_per_point: 1.4, planned_days_per_point: 1.2, accuracy: 0.86 } });
+    open({ ...OVERFLOW, velocity: { committed_points: 13, completed_points: 8, added_points: 3, spilled_points: 0, spilled_epics: [], say_do: 0.62, days_per_point: 1.4, planned_days_per_point: 1.2, accuracy: 0.86 } });
     const header = await headerOf();
     const fact = (label: string) => within(header).getByText(label).nextElementSibling;
     expect(["Committed", "Completed", "Added", "Commitment met", "Days per point"].map((label) => `${label} ${fact(label)?.textContent}`)).toEqual([
@@ -505,13 +505,35 @@ describe("MilestonePage", () => {
       "Commitment met 62%",
       "Days per point 1.4 (planned 1.2, accuracy 0.86)",
     ]);
+    expect(within(header).queryByText("Spilled")).toBeNull();
     // REQ-UI-110: labels muted, values strong
     expect(within(header).getByText("Committed")).toHaveClass("text-muted-foreground");
     expect(within(header).getByText("13 pt")).toHaveClass("font-medium");
   });
 
+  it("shows spilled points in the header and moved-out epics with destination links", async () => {
+    open({
+      ...OVERFLOW,
+      status: "closed",
+      velocity: { committed_points: 52, completed_points: 39, added_points: 0, spilled_points: 13, spilled_epics: ["e-9", "e-10"], say_do: 0.75, days_per_point: null, planned_days_per_point: null, accuracy: null },
+      moved_out: [
+        { id: "e-9", title: "Carry-over work", status: "open", points: 8, moved_out_to: "m-2" },
+        { id: "e-10", title: "Dropped scope", status: "deferred", points: 5, moved_out_to: null },
+      ],
+    });
+    const header = await headerOf();
+    expect(within(header).getByText("Spilled").nextElementSibling).toHaveTextContent("13 pt");
+    const list = screen.getByRole("list", { name: "Moved out epics" });
+    expect(screen.getByRole("heading", { name: "Moved out (2)" })).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: "Carry-over work" })).toHaveAttribute("href", "/beads/alpha/e-9");
+    expect(within(list).getByRole("link", { name: "m-2" })).toHaveAttribute("href", "/milestones/alpha/m-2");
+    expect(within(list).getByText("8 pt")).toBeInTheDocument();
+    expect(within(list).getByRole("link", { name: "Dropped scope" })).toHaveAttribute("href", "/beads/alpha/e-10");
+    expect(within(list).getByText(/Unassigned/)).toBeInTheDocument();
+  });
+
   it("REQ-MILESTONE-UI-021 Not kicked off", async () => {
-    open({ ...OVERFLOW, velocity: { committed_points: null, completed_points: 0, added_points: 0, say_do: null, days_per_point: null, planned_days_per_point: null, accuracy: null } });
+    open({ ...OVERFLOW, velocity: { committed_points: null, completed_points: 0, added_points: 0, spilled_points: 0, spilled_epics: [], say_do: null, days_per_point: null, planned_days_per_point: null, accuracy: null } });
     const header = await headerOf();
     expect(within(header).getByText("Not kicked off")).toBeInTheDocument();
     expect([...header.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent])).toEqual([

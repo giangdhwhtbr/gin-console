@@ -109,6 +109,7 @@ export const detail = (epics: EpicPlan[], overrides: Partial<MilestoneDetail> = 
   finish: "2026-11-04",
   overflow_days: 0,
   epics,
+  moved_out: [],
   lanes: null,
   integration: null,
   deadline: null,

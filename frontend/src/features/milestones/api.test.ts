@@ -174,29 +174,41 @@ describe("milestones api", () => {
     expect(milestonePath("alpha", "m-1", "gantt", null, "all")).toBe("/milestones/alpha/m-1");
   });
 
-  const VELOCITY = { committed_points: 13, completed_points: 8, added_points: 3, say_do: 0.62, days_per_point: 1.4, planned_days_per_point: 1.2, accuracy: 0.86 };
+  const VELOCITY = { committed_points: 13, completed_points: 8, added_points: 3, spilled_points: 5, spilled_epics: ["e-9"], say_do: 0.62, days_per_point: 1.4, planned_days_per_point: 1.2, accuracy: 0.86 };
 
-  it("REQ-MILESTONE-UI-008 reads days per point, velocity and the points of an epic", async () => {
+  it("REQ-MILESTONE-UI-008 reads days per point, velocity, spillover and the points of an epic", async () => {
+    const movedOut = [
+      { id: "e-9", title: "Spilled epic", status: "open", points: 5, moved_out_to: "m-2" },
+      { id: "e-10", title: "Unassigned epic", status: "deferred", points: null, moved_out_to: null },
+    ];
     stubMilestones((url) =>
       url.pathname.endsWith("/m-1")
-        ? json(detail([epicPlan("e-a", { points: 5, points_reason: "new UI", estimate_source: "points", actual_days: 7, actual_days_per_point: 1.4 })], { days_per_point: { value: 1.4, measured_epics: 3, assumed: false }, velocity: VELOCITY }))
-        : json(list([entry("m-1", { velocity: VELOCITY })], { days_per_point: { value: 1, measured_epics: 0, assumed: true } })),
+        ? json(
+            detail([epicPlan("e-a", { points: 5, points_reason: "new UI", estimate_source: "points", actual_days: 7, actual_days_per_point: 1.4 })], {
+              days_per_point: { value: 1.4, measured_epics: 3, assumed: false },
+              velocity: VELOCITY,
+              moved_out: movedOut,
+            }),
+          )
+        : json(list([entry("m-1", { epics: { total: 12, closed: 7, moved_out: 5 }, velocity: VELOCITY })], { days_per_point: { value: 1, measured_epics: 0, assumed: true } })),
     );
     const body = await fetchMilestones("alpha");
     expect(body.days_per_point).toEqual({ value: 1, measured_epics: 0, assumed: true });
+    expect(body.milestones[0].epics.moved_out).toBe(5);
     expect(body.milestones[0].velocity).toEqual(VELOCITY);
     const shown = await fetchMilestone("alpha", "m-1", null);
     expect(shown.velocity).toEqual(VELOCITY);
+    expect(shown.moved_out).toEqual(movedOut);
     expect(shown.days_per_point?.value).toBe(1.4);
     expect(shown.epics[0]).toMatchObject({ points: 5, points_reason: "new UI", estimate_source: "points", actual_days: 7, actual_days_per_point: 1.4 });
   });
 
-  it("REQ-MILESTONE-UI-008 older output: the points keys read as null", async () => {
+  it("REQ-MILESTONE-UI-008 older output: the points and spillover keys read as null or empty", async () => {
     const bare = (x: object, keys: string[]) => Object.fromEntries(Object.entries(x).filter(([k]) => !keys.includes(k)));
     const epicKeys = ["points", "points_reason", "estimate_source", "actual_days", "actual_days_per_point"];
     stubMilestones((url) =>
       url.pathname.endsWith("/m-1")
-        ? json({ ...bare(detail([]), ["velocity", "days_per_point"]), epics: [bare(epicPlan("e-a"), epicKeys)] })
+        ? json({ ...bare(detail([]), ["velocity", "days_per_point", "moved_out"]), epics: [bare(epicPlan("e-a"), epicKeys)] })
         : json({ ...bare(list([]), ["days_per_point"]), milestones: [bare(entry("m-1"), ["velocity"])] }),
     );
     const body = await fetchMilestones("alpha");
@@ -205,7 +217,9 @@ describe("milestones api", () => {
     const shown = await fetchMilestone("alpha", "m-1", null);
     expect(shown.velocity).toBeNull();
     expect(shown.days_per_point).toBeNull();
+    expect(shown.moved_out).toEqual([]);
     expect(shown.epics[0]).toMatchObject({ points: null, points_reason: null, estimate_source: null, actual_days: null, actual_days_per_point: null });
+    expect(velocityOf({ committed_points: 10, completed_points: 8, added_points: 0 })).toMatchObject({ spilled_points: 0, spilled_epics: [] });
   });
 
   it("REQ-MILESTONE-UI-008 a malformed velocity or days per point reads as null and the page still loads", async () => {

@@ -254,7 +254,7 @@ def build(today: date, seed: int = 7) -> list[Row]:
             "start": m1_start.isoformat(),
             "end": m1_end.isoformat(),
             "kickoff": m1_start.isoformat(),
-            "committed_points": 8,
+            "committed_points": 13,
             "planned_days_per_point": 2.0,
         },
         closed_at=stamp(m1_closed, 17),
@@ -511,11 +511,22 @@ def build(today: date, seed: int = 7) -> list[Row]:
         m2_start - timedelta(days=3),
         assignee="dung",
         labels=["roadmap"],
-        metadata=points_meta(
-            3,
-            "Known pattern from the voucher code",
-            m2_start - timedelta(days=2),
-        ),
+        metadata={
+            **points_meta(
+                3,
+                "Known pattern from the voucher code",
+                m2_start - timedelta(days=2),
+            ),
+            # spilled out of ex-m1 into ex-m2 before ex-m2 kick-off
+            "milestone_moves": [
+                {
+                    "from": p_id("m1"),
+                    "to": p_id("m2"),
+                    "at": stamp(m1_closed, 15),
+                    "actor": "lead",
+                }
+            ],
+        },
     )
     epic(
         "e6",
@@ -663,13 +674,24 @@ def build(today: date, seed: int = 7) -> list[Row]:
         "m3",
         today - timedelta(days=3),
         labels=["roadmap"],
-        metadata=points_meta(5, "Reuse the web flow, new native inputs", today - timedelta(days=2)),
+        metadata={
+            **points_meta(5, "Reuse the web flow, new native inputs", today - timedelta(days=2)),
+            # moved out of active ex-m2 into ex-m3 after ex-m2 kick-off
+            "milestone_moves": [
+                {
+                    "from": p_id("m2"),
+                    "to": p_id("m3"),
+                    "at": stamp(today - timedelta(days=3), 11),
+                    "actor": "lead",
+                }
+            ],
+        },
     )
     for t in p.rng.sample(TITLES, 4):
         p.task(e9["id"], t, "open", start=today, end=today, assignee=None)
     epic("e10", "Mobile push notifications", "m3", today - timedelta(days=2), labels=["roadmap"])
 
-    # Outside milestones: an epic with work, and stray beads.
+    # Outside milestones: an epic with work (spilled out of ex-m1 to unassigned), and stray beads.
     e11 = epic(
         "e11",
         "Tech debt",
@@ -678,6 +700,17 @@ def build(today: date, seed: int = 7) -> list[Row]:
         labels=["kind:parity"],
         status="in_progress",
         started_at=stamp(today - timedelta(days=20)),
+        metadata={
+            **points_meta(2, "Cleanup deferred at ex-m1 close", m1_start - timedelta(days=1)),
+            "milestone_moves": [
+                {
+                    "from": p_id("m1"),
+                    "to": None,
+                    "at": stamp(m1_closed, 16),
+                    "actor": "lead",
+                }
+            ],
+        },
     )
     for t, s in zip(
         p.rng.sample(TITLES, 6),

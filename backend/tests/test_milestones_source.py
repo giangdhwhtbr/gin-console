@@ -111,6 +111,8 @@ VELOCITY = {
     "committed_points": 21,
     "completed_points": 13,
     "added_points": 3,
+    "spilled_points": 0,
+    "spilled_epics": [],
     "say_do": 0.62,
     "days_per_point": 1.4,
     "planned_days_per_point": 1.2,
@@ -150,8 +152,10 @@ def test_milestone_ui_008_story_points_round_trip() -> None:
 def test_milestone_ui_008_older_gin_output_has_no_points_keys() -> None:
     out = list_milestones(FakeGw(), CWD).model_dump()
     assert out["days_per_point"] is None and out["milestones"][0]["velocity"] is None
+    assert out["milestones"][0]["epics"]["moved_out"] == 0
     detail = show_milestone(FakeGw(), CWD, "gw-ab1", None).model_dump()
     assert detail["days_per_point"] is None and detail["velocity"] is None
+    assert detail["moved_out"] == []
     epic = detail["epics"][0]
     for key in (
         "points",
@@ -161,6 +165,39 @@ def test_milestone_ui_008_older_gin_output_has_no_points_keys() -> None:
         "actual_days_per_point",
     ):
         assert epic[key] is None
+
+
+def test_milestone_spillover_round_trip() -> None:
+    vel = {
+        **VELOCITY,
+        "committed_points": 52,
+        "completed_points": 39,
+        "spilled_points": 13,
+        "spilled_epics": ["e-1", "e-2"],
+        "say_do": 0.75,
+    }
+    listed = {
+        **LIST,
+        "milestones": [
+            {
+                **LIST["milestones"][0],
+                "status": "closed",
+                "epics": {"total": 12, "closed": 7, "moved_out": 5},
+                "velocity": vel,
+            }
+        ],
+    }
+    out = list_milestones(FakeGw({"list": listed}), CWD).model_dump()
+    assert out["milestones"][0]["epics"]["moved_out"] == 5
+    assert out["milestones"][0]["velocity"] == vel
+    moved = [
+        {"id": "e-1", "title": "First", "status": "open", "points": 8, "moved_out_to": "gw-m2"},
+        {"id": "e-2", "title": "Second", "status": "deferred", "points": 5, "moved_out_to": None},
+    ]
+    shown = {**SHOW, "status": "closed", "velocity": vel, "moved_out": moved}
+    detail = show_milestone(FakeGw({"show": shown}), CWD, "gw-ab1", None).model_dump()
+    assert detail["velocity"] == vel
+    assert detail["moved_out"] == moved
 
 
 def _listing(total: int, closed: int) -> Any:
@@ -193,6 +230,7 @@ def test_milestone_ui_025_counts_by_state() -> None:
     assert result.milestones[0].epics.model_dump() == {
         "total": 4,
         "closed": 1,
+        "moved_out": 0,
         "in_progress": 1,
         "blocked": 1,
         "ready": 1,
@@ -206,6 +244,7 @@ def test_milestone_ui_025_bead_missing() -> None:
     assert result.milestones[0].epics.model_dump() == {
         "total": 3,
         "closed": 1,
+        "moved_out": 0,
         "in_progress": 0,
         "blocked": 0,
         "ready": 2,
@@ -213,6 +252,32 @@ def test_milestone_ui_025_bead_missing() -> None:
     }
     absent = with_epic_states(_listing(3, 1), build_snapshot([bead("x")]))
     assert absent.milestones[0].epics.ready == 2
+
+
+def test_with_epic_states_closed_milestone_with_moved_out() -> None:
+    entry = {
+        **LIST["milestones"][0],
+        "status": "closed",
+        "epics": {"total": 12, "closed": 7, "moved_out": 5},
+    }
+    listing = list_milestones(FakeGw({"list": {**LIST, "milestones": [entry]}}), CWD)
+    without_snapshot = with_epic_states(listing, None)
+    assert without_snapshot.milestones[0].epics.model_dump() == {
+        "total": 12,
+        "closed": 7,
+        "moved_out": 5,
+        "in_progress": 0,
+        "blocked": 0,
+        "ready": 0,
+        "deferred": 0,
+    }
+    open_entry = {
+        **LIST["milestones"][0],
+        "status": "active",
+        "epics": {"total": 6, "closed": 2, "moved_out": 1},
+    }
+    open_listing = list_milestones(FakeGw({"list": {**LIST, "milestones": [open_entry]}}), CWD)
+    assert with_epic_states(open_listing, None).milestones[0].epics.ready == 4
 
 
 def _closed(ident: str, **overrides: Any) -> dict[str, Any]:

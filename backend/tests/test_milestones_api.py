@@ -63,6 +63,7 @@ def test_milestone_ui_008_list(tmp_path: Path) -> None:
     assert body["milestones"][0]["epics"] == {
         "total": 6,
         "closed": 0,
+        "moved_out": 0,
         "in_progress": 0,
         "blocked": 0,
         "ready": 6,
@@ -564,6 +565,7 @@ def test_tc_milestone_ui_117_list_counts_epics_by_state(tmp_path: Path) -> None:
     assert response.json()["milestones"][0]["epics"] == {
         "total": 4,
         "closed": 1,
+        "moved_out": 0,
         "in_progress": 1,
         "blocked": 1,
         "ready": 1,
@@ -580,6 +582,7 @@ def test_tc_milestone_ui_118_milestone_bead_missing_from_the_export(tmp_path: Pa
     assert response.json()["milestones"][0]["epics"] == {
         "total": 3,
         "closed": 1,
+        "moved_out": 0,
         "in_progress": 0,
         "blocked": 0,
         "ready": 2,
@@ -603,6 +606,7 @@ def test_tc_milestone_ui_119_unreadable_export_falls_back_to_the_list(tmp_path: 
     assert milestone["epics"] == {
         "total": 3,
         "closed": 1,
+        "moved_out": 0,
         "in_progress": 0,
         "blocked": 0,
         "ready": 2,

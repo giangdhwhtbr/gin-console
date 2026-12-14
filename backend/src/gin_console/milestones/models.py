@@ -17,6 +17,7 @@ IsoDate = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 class EpicCount(BaseModel):
     total: int
     closed: int
+    moved_out: int = 0
     in_progress: int = 0
     blocked: int = 0
     ready: int = 0
@@ -33,6 +34,8 @@ class Velocity(BaseModel):
     committed_points: int | None = None
     completed_points: int = 0
     added_points: int = 0
+    spilled_points: int = 0
+    spilled_epics: list[Text] = Field(default_factory=list)
     say_do: float | None = None
     days_per_point: float | None = None
     planned_days_per_point: float | None = None
@@ -135,6 +138,14 @@ class EpicPlan(BaseModel):
     actual_days_per_point: float | None = None
 
 
+class MovedOutEpic(BaseModel):
+    id: Text
+    title: Text
+    status: Text | None = None
+    points: int | None = None
+    moved_out_to: Text | None = None
+
+
 class MilestoneDetail(BaseModel):
     id: Text
     title: Text
@@ -149,6 +160,7 @@ class MilestoneDetail(BaseModel):
     finish: IsoDate | None
     overflow_days: int
     epics: list[EpicPlan]
+    moved_out: list[MovedOutEpic] = Field(default_factory=list)
     lanes: int | None = None
     integration: IsoDate | None = None
     deadline: IsoDate | None = None

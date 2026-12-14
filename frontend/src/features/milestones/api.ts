@@ -7,6 +7,8 @@ export type Velocity = {
   committed_points: number | null;
   completed_points: number;
   added_points: number;
+  spilled_points: number;
+  spilled_epics: string[];
   say_do: number | null;
   days_per_point: number | null;
   planned_days_per_point: number | null;
@@ -25,6 +27,7 @@ export type MilestoneEntry = {
   epics: {
     total: number;
     closed: number;
+    moved_out?: number;
     in_progress?: number;
     blocked?: number;
     ready?: number;
@@ -90,6 +93,13 @@ export type EpicPlan = {
   actual_days: number | null;
   actual_days_per_point: number | null;
 };
+export type MovedOutEpic = {
+  id: string;
+  title: string;
+  status: string | null;
+  points: number | null;
+  moved_out_to: string | null;
+};
 export type MilestoneDetail = {
   id: string;
   title: string;
@@ -104,6 +114,7 @@ export type MilestoneDetail = {
   finish: string | null;
   overflow_days: number;
   epics: EpicPlan[];
+  moved_out: MovedOutEpic[];
   lanes: number | null;
   integration: string | null;
   deadline: string | null;
@@ -141,10 +152,13 @@ export function velocityOf(value: unknown): Velocity | null {
   const completed = numberOrNull(field(value, "completed_points"));
   const added = numberOrNull(field(value, "added_points"));
   if (completed === null || added === null) return null;
+  const spilled = field(value, "spilled_epics");
   return {
     committed_points: numberOrNull(field(value, "committed_points")),
     completed_points: completed,
     added_points: added,
+    spilled_points: numberOrNull(field(value, "spilled_points")) ?? 0,
+    spilled_epics: Array.isArray(spilled) ? spilled.filter(isString) : [],
     say_do: numberOrNull(field(value, "say_do")),
     days_per_point: numberOrNull(field(value, "days_per_point")),
     planned_days_per_point: numberOrNull(field(value, "planned_days_per_point")),
@@ -235,7 +249,7 @@ function isEntry(value: unknown): value is MilestoneEntry {
     isObject(epics) &&
     isFiniteNumber(field(epics, "total")) &&
     isFiniteNumber(field(epics, "closed")) &&
-    ["in_progress", "blocked", "ready", "deferred"].every((k) => {
+    ["in_progress", "blocked", "ready", "deferred", "moved_out"].every((k) => {
       const n = field(epics, k);
       return n === undefined || isFiniteNumber(n);
     }) &&
@@ -273,6 +287,13 @@ function isEpic(value: unknown): value is EpicPlan {
   );
 }
 
+const isMovedOut = (value: unknown) =>
+  isObject(value) &&
+  strings(value, ["id", "title"]) &&
+  (field(value, "status") === undefined || isStringOrNull(field(value, "status"))) &&
+  isLanes(field(value, "points")) &&
+  (field(value, "moved_out_to") === undefined || isStringOrNull(field(value, "moved_out_to")));
+
 function isDetail(value: unknown): value is MilestoneDetail {
   return (
     isObject(value) &&
@@ -281,6 +302,7 @@ function isDetail(value: unknown): value is MilestoneDetail {
     typeof field(value, "preview") === "boolean" &&
     isFiniteNumber(field(value, "overflow_days")) &&
     every(field(value, "epics"), isEpic) &&
+    (field(value, "moved_out") === undefined || every(field(value, "moved_out"), isMovedOut)) &&
     isLanes(field(value, "lanes")) &&
     ["integration", "deadline"].every((k) => field(value, k) === undefined || isStringOrNull(field(value, k))) &&
     isAway(field(value, "away"))
@@ -332,6 +354,15 @@ export async function fetchMilestone(project: string, id: string, start: string 
     away: body.away ?? {},
     days_per_point: daysPerPointOf(field(body, "days_per_point")),
     velocity: velocityOf(field(body, "velocity")),
+    moved_out: Array.isArray(body.moved_out)
+      ? body.moved_out.map((m) => ({
+          id: m.id,
+          title: m.title,
+          status: stringOrNull(field(m, "status")),
+          points: numberOrNull(field(m, "points")),
+          moved_out_to: stringOrNull(field(m, "moved_out_to")),
+        }))
+      : [],
     epics: body.epics.map((e) => ({
       ...e,
       spec_confirmed: e.spec_confirmed ?? null,

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { TYPES, typeColor } from "./colors";
+import { TYPES, VELOCITY_COLORS, typeColor } from "./colors";
 
 // Tailwind 4 emits a @theme variable only when its full name appears in the sources, so a
 // chart color built at run time must name a variable declared outside @theme
@@ -8,7 +8,7 @@ const css = readFileSync("src/index.css", "utf8") // vitest runs from frontend/;
 const outsideTheme = css.replace(/@theme[^{]*\{[^}]*\}/g, "");
 
 describe("REQ-UI-090 chart colors", () => {
-  const colors = TYPES.map(typeColor);
+  const colors = [...TYPES.map(typeColor), ...Object.values(VELOCITY_COLORS)];
 
   it.each(colors)("REQ-UI-090 %s names a variable the stylesheet declares", (color) => {
     const name = /^var\((--[\w-]+)\)$/.exec(color)?.[1];

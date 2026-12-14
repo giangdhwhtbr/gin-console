@@ -10,6 +10,7 @@ const HEADS: readonly (readonly [string, string?])[] = [
   ["Committed"],
   ["Completed"],
   ["Added"],
+  ["Spilled", DEFINITIONS.spilled],
   ["Commitment met", DEFINITIONS.commitmentMet],
   ["Days per point", DEFINITIONS.daysPerPoint],
   ["Planned days per point", DEFINITIONS.daysPerPoint],
@@ -34,6 +35,7 @@ export function VelocityTable({ points, selected }: { points: readonly VelocityP
             <TableCell>{orDash(v.committed_points, String)}</TableCell>
             <TableCell>{v.completed_points}</TableCell>
             <TableCell>{v.added_points}</TableCell>
+            <TableCell title={v.spilled_epics.length > 0 ? v.spilled_epics.join(", ") : undefined}>{v.spilled_points}</TableCell>
             <TableCell>{orDash(v.say_do, percent)}</TableCell>
             <TableCell>{orDash(v.days_per_point, oneDecimal)}</TableCell>
             <TableCell>{orDash(v.planned_days_per_point, oneDecimal)}</TableCell>
