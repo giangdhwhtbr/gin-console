@@ -4,7 +4,7 @@ import { Link } from "@/app/Link";
 import { CopyIdButton } from "@/components/CopyIdButton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AssigneeName } from "./AssigneeName";
-import { sortTracks, type TrackRow } from "./epicOverview";
+import { sortTracks, type TrackRow } from "./epicOverviewData";
 import { laneSlots } from "./laneGraph";
 import { LaneChip } from "./LaneChip";
 import { STATE_LABEL } from "./graph";

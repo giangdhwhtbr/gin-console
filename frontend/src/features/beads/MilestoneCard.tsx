@@ -9,7 +9,7 @@ import { formatDate, formatRange } from "@/lib/dates";
 import { useLoad } from "@/features/milestones/useLoad";
 import { cn } from "@/lib/utils";
 import type { BeadDetail } from "./api";
-import { workingDaysLeft } from "./epicOverview";
+import { workingDaysLeft } from "./epicOverviewData";
 import { Fact, Facts, OverviewCard } from "./OverviewCard";
 
 function Details({ project, id }: { project: string; id: string }) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BeadSummary } from "./api";
 import { bead } from "./beadFixtures";
 import { CHILDREN, E, E12, t1, t2, t3, t4, TRACKS } from "./epicFixtures";
-import { epicProgress, laneRows, sortTracks, trackRows, workingDaysLeft, type TrackRow } from "./epicOverview";
+import { epicProgress, laneRows, sortTracks, trackRows, workingDaysLeft, type TrackRow } from "./epicOverviewData";
 
 describe("epicOverview", () => {
   it("REQ-UI-120 Progress by state: counts each state over the loaded tracks, not merge gates or prep", () => {

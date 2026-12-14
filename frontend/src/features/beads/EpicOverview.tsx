@@ -1,7 +1,7 @@
 import type { LoadState } from "@/features/milestones/useLoad";
 import type { EpicWorkflow } from "@/features/projects/api";
 import type { BeadDetail } from "./api";
-import { laneRows, trackRows } from "./epicOverview";
+import { laneRows, trackRows } from "./epicOverviewData";
 import { LaneSummary } from "./LaneSummary";
 import { MilestoneCard } from "./MilestoneCard";
 import { ProgressCard } from "./ProgressCard";

@@ -1,7 +1,7 @@
 import { FactList } from "@/components/FactList";
 import { Strand } from "@/components/Strand";
 import type { BeadDetail } from "./api";
-import { epicProgress } from "./epicOverview";
+import { epicProgress } from "./epicOverviewData";
 import { OverviewCard } from "./OverviewCard";
 import { progressOf } from "./progress";
 import type { BeadsState } from "./useBeads";
