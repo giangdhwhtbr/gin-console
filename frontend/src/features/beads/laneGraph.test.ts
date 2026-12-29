@@ -8,13 +8,14 @@ import {
   laneGraph,
   laneGraphChain,
   laneGraphLines,
+  laneGraphNeighbors,
   laneGraphStep,
   laneSlots,
   type LaneBoxLayout,
   type LaneGraphArrow,
   type LaneGraph,
 } from "./laneGraph";
-import { E12, epic, g2, g3, t1, t2, t3, t4, t7 } from "./laneFixtures";
+import { E12, e12, epic, g2, g3, t1, t2, t3, t4, t7 } from "./laneFixtures";
 import { LANE } from "./lanes";
 
 const NOW = new Date("2026-11-20T10:00:00Z");
@@ -635,3 +636,13 @@ describe("laneGraph header and colours", () => {
     expect(laneSlots(BEADS, E12).has("")).toBe(false);
   });
 });
+
+describe("laneGraphNeighbors", () => {
+  it("returns direct upstream blockers and downstream dependents in lane graph", () => {
+    const g = laneGraph(e12, E12, new Set(e12.map((b) => b.id)), new Date("2026-11-20T10:00:00Z"));
+    const n = laneGraphNeighbors(g, `${E12}.4`);
+    expect(n.blockers.map((b) => b.id).sort()).toEqual([`${E12}.2`, `${E12}.3`]);
+    expect(n.dependents).toEqual([]);
+  });
+});
+

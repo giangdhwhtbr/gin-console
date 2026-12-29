@@ -64,4 +64,16 @@ describe("LaneBox", () => {
     expect(box).not.toHaveTextContent("Running");
     expect(within(box).getByRole("img", { name: /of 2 tracks/ })).toHaveTextContent("1/2");
   });
+
+  it("dims or blurs a lane box according to tone", () => {
+    const { rerender } = render(<LaneBox box={base} tone="dim" />);
+    const boxEl = screen.getByRole("region", { name: /^Lane / });
+    expect(boxEl).toHaveAttribute("data-focus-tone", "dim");
+    expect(boxEl.className).toContain("opacity-40");
+
+    rerender(<LaneBox box={base} tone="blur" />);
+    expect(boxEl).toHaveAttribute("data-focus-tone", "blur");
+    expect(boxEl.className).toContain("opacity-15");
+    expect(boxEl.className).toContain("blur-[2px]");
+  });
 });

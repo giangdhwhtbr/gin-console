@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BeadSummary } from "./api";
 import { bead, json, stubBeads } from "./beadFixtures";
@@ -102,7 +103,7 @@ describe("LanesView", () => {
   it("REQ-UI-111 the scope item of the trail is the epic; the project item returns to the project", async () => {
     const onChange = view();
     const trail = screen.getByRole("navigation", { name: "Lanes scope" });
-    expect(within(trail).getAllByRole("button").map((b) => b.textContent)).toEqual(["p", E12]);
+    expect(within(trail).getAllByRole("button").map((b) => b.textContent)).toEqual(["p", epic.title]);
     await userEvent.click(within(trail).getByRole("button", { name: "p" }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "", select: "" }));
   });
@@ -224,6 +225,122 @@ describe("LanesView", () => {
     it("REQ-UI-148 a select the view does not draw keeps the panel with the note", () => {
       view({ filters: { select: "ex-e12.99" } });
       expect(within(panel()).getByText("Not in the current list")).toBeInTheDocument();
+    });
+
+    it("REQ-UI-148 when filters match zero cards, a selected bead still renders its Details panel alongside the empty message", () => {
+      view({ matched: [], filters: { select: t2.id } });
+      expect(screen.getByText("No beads match these filters")).toBeInTheDocument();
+      expect(within(panel()).getByText("Not in the current list")).toBeInTheDocument();
+    });
+  });
+
+  describe("Focus mode and floating drawer interactions", () => {
+    function StatefulLanes({
+      beads = e12,
+      matched = tracks,
+      initial = `?view=lanes&scope=${E12}`,
+    }: {
+      beads?: BeadSummary[];
+      matched?: BeadSummary[];
+      initial?: string;
+    }) {
+      const [filters, setFilters] = useState(() => parseFilters(initial));
+      return (
+        <LanesView
+          project="p"
+          beads={beads}
+          matched={matched}
+          milestone="all"
+          filters={filters}
+          onChange={setFilters}
+        />
+      );
+    }
+
+    it("Focus button in floating Details drawer isolates related lanes by default, toggles to Blur others, and Escape unwinds Focus then Details", async () => {
+      stubDetails(e12);
+      render(<StatefulLanes />);
+
+      // Click t2 -> selects it (light dim, floating Details opens inside lanes-canvas)
+      await userEvent.click(card(t2.id));
+      const details = screen.getByRole("complementary", { name: "Bead details" });
+      expect(screen.getByTestId("lanes-canvas")).toContainElement(details);
+      expect(card(t2.id)).toHaveAttribute("aria-pressed", "true");
+      expect(card(t3.id)).toHaveAttribute("data-focus-tone", "dim");
+      expect(card(t3.id).className).not.toContain("blur-[2px]");
+      expect(screen.queryByRole("status", { name: "Focus mode" })).toBeNull();
+
+      // Click Focus in Details drawer -> isolates ONLY related cards & lanes (be + qa); unrelated Lane fe / t3 omitted
+      await userEvent.click(within(details).getByRole("button", { name: "Focus in graph" }));
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+      expect(card(t2.id)).toHaveAttribute("data-focus-tone", "focused");
+      expect(card(t1.id)).toHaveAttribute("data-focus-tone", "related");
+      expect(card(t4.id)).toHaveAttribute("data-focus-tone", "related");
+      expect(screen.queryByRole("button", { name: new RegExp(`^${t3.id}`) })).toBeNull();
+      expect(screen.queryByRole("region", { name: "Lane fe" })).toBeNull();
+
+      // Toggle Only related -> Blur others restores full board with unrelated lanes blurred
+      await userEvent.click(screen.getByRole("button", { name: "Only related" }));
+      expect(card(t3.id)).toHaveAttribute("data-focus-tone", "blur");
+      expect(screen.getByRole("region", { name: "Lane fe" })).toHaveAttribute("data-focus-tone", "blur");
+
+      // First Escape exits Focus while keeping Details open
+      screen.getByTestId("lanes-canvas").focus();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("status", { name: "Focus mode" })).toBeNull();
+      expect(screen.getByRole("complementary", { name: "Bead details" })).toBeInTheDocument();
+      expect(card(t3.id)).toHaveAttribute("data-focus-tone", "dim");
+
+      // Second Escape closes Details and returns focus to the card
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
+      expect(card(t3.id)).toHaveAttribute("data-focus-tone", "none");
+      expect(card(t2.id)).toHaveFocus();
+    });
+
+    it("Jump to node in Lanes view isolates related dependency chain without opening Details drawer", async () => {
+      stubDetails(e12);
+      render(<StatefulLanes />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Jump to node" }));
+      await userEvent.type(screen.getByRole("combobox", { name: "Jump to node" }), t2.id);
+      await userEvent.keyboard("{Enter}");
+
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+      expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
+      expect(card(t2.id)).toHaveAttribute("data-focus-tone", "focused");
+      expect(card(t1.id)).toHaveAttribute("data-focus-tone", "related");
+      expect(card(t4.id)).toHaveAttribute("data-focus-tone", "related");
+      expect(screen.queryByRole("region", { name: "Lane fe" })).toBeNull();
+    });
+
+    it("clears Focus mode when the focused card is filtered out", async () => {
+      stubDetails(e12);
+      const { rerender } = render(<StatefulLanes matched={tracks} />);
+
+      await userEvent.click(card(t2.id));
+      await userEvent.click(screen.getByRole("button", { name: "Focus in graph" }));
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+
+      rerender(<StatefulLanes matched={[t1, t3, t4, t7]} />);
+      expect(screen.queryByRole("status", { name: "Focus mode" })).toBeNull();
+      expect(card(t3.id)).toHaveAttribute("data-focus-tone", "none");
+    });
+
+    it("expanded mode keeps a single Lanes scope navigation landmark and resets when filters match 0 cards", async () => {
+      stubDetails(e12);
+      const { rerender } = render(<StatefulLanes matched={tracks} />);
+      expect(screen.getAllByRole("navigation", { name: "Lanes scope" })).toHaveLength(1);
+      await userEvent.click(screen.getByRole("button", { name: "Expand canvas" }));
+      expect(screen.getAllByRole("navigation", { name: "Lanes scope" })).toHaveLength(1);
+
+      // Filtering to 0 cards clears expanded so outer ScopeTrail stays visible and expanded is not armed on return
+      rerender(<StatefulLanes matched={[]} />);
+      expect(screen.getByText("No beads match these filters")).toBeInTheDocument();
+      expect(screen.getAllByRole("navigation", { name: "Lanes scope" })).toHaveLength(1);
+
+      rerender(<StatefulLanes matched={tracks} />);
+      expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull();
     });
   });
 });

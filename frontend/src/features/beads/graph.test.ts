@@ -3,7 +3,9 @@ import { bead } from "./beadFixtures";
 import {
   ancestorsOf,
   chainOf,
+  graphNeighbors,
   graphViewPath,
+  isolateGraph,
   keepWithAncestors,
   LINK_LABEL,
   linkLabels,
@@ -310,3 +312,45 @@ describe("link labels", () => {
     expect(linkLabels(graph, place(graph).at).size).toBe(0);
   });
 });
+
+describe("graphNeighbors", () => {
+  it("returns direct blockers and dependents of a node without duplicates", () => {
+    const g = scopeGraph(
+      [
+        bead("e", { issue_type: "epic" }),
+        bead("a", { parent: "e" }),
+        bead("b", { parent: "e", blocked_by: ["a"] }),
+        bead("c", { parent: "e", blocked_by: ["b"] }),
+      ],
+      "e",
+      { onlyLinked: false },
+    );
+    const n = graphNeighbors(g, "b");
+    expect(n.blockers.map((b) => b.id)).toEqual(["a"]);
+    expect(n.dependents.map((b) => b.id)).toEqual(["c"]);
+  });
+});
+
+describe("isolateGraph", () => {
+  it("keeps only the related chain nodes/edges and compacts layers without unlinked headings", () => {
+    const g = scopeGraph(
+      [
+        bead("e", { issue_type: "epic" }),
+        bead("a", { parent: "e" }),
+        bead("b", { parent: "e", blocked_by: ["a"] }),
+        bead("z", { parent: "e" }),
+      ],
+      "e",
+      { onlyLinked: false },
+    );
+    const iso = isolateGraph(g, new Set(["a", "b"]));
+    expect(iso.nodes.map((n) => n.bead.id)).toEqual(["a", "b"]);
+    expect(iso.edges).toHaveLength(1);
+    expect(iso.unlinked).toBe(0);
+
+    const solo = isolateGraph(g, new Set(["z"]));
+    expect(solo.nodes).toHaveLength(1);
+    expect(solo.nodes[0]).toMatchObject({ group: "layer", layer: 0, order: 0 });
+  });
+});
+

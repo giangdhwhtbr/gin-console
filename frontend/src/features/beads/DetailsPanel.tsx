@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Crosshair, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BeadDetailPage } from "./BeadDetailPage";
@@ -10,6 +10,8 @@ export function DetailsPanel({
   id,
   note,
   graphLink = true,
+  floating = false,
+  focusAction,
   onShowChildren,
   onClose,
 }: {
@@ -18,14 +20,39 @@ export function DetailsPanel({
   note?: string;
   /** "View in graph" on the embedded page (REQ-UI-053); the Graph and Lanes panels leave it out. */
   graphLink?: boolean;
+  /** Floating overlay drawer styling for graph canvases. */
+  floating?: boolean;
+  /** Optional Focus mode toggle button in the top bar. */
+  focusAction?: { active: boolean; onToggle: () => void };
   /** "Show children" next to "Open page" (REQ-UI-149). */
   onShowChildren?: () => void;
   onClose: () => void;
 }) {
   return (
-    <aside aria-label="Bead details" tabIndex={0} className={cn("hidden min-w-0 rounded border p-3 lg:block", SIDE_PANEL)}>
+    <aside
+      aria-label="Bead details"
+      tabIndex={0}
+      className={
+        floating
+          ? "min-w-0 h-full overflow-y-auto rounded-lg border bg-card/95 p-3 shadow-lg backdrop-blur-sm"
+          : cn("hidden min-w-0 rounded border p-3 lg:block", SIDE_PANEL)
+      }
+    >
       <div className="flex flex-col gap-2">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-1.5">
+          {focusAction !== undefined && (
+            <Button
+              variant={focusAction.active ? "secondary" : "outline"}
+              size="sm"
+              aria-pressed={focusAction.active}
+              aria-label={focusAction.active ? "Exit focus" : "Focus in graph"}
+              onClick={focusAction.onToggle}
+              className="h-8 gap-1.5 px-2.5 text-xs"
+            >
+              <Crosshair aria-hidden className="size-3.5" />
+              {focusAction.active ? "Focused" : "Focus"}
+            </Button>
+          )}
           <Button variant="ghost" size="icon" aria-label="Close details" onClick={onClose}>
             <X aria-hidden />
           </Button>

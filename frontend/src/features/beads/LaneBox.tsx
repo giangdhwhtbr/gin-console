@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Strand } from "@/components/Strand";
 import { cn } from "@/lib/utils";
+import { surfaceToneClass, type SurfaceTone } from "./focusTone";
 import { LANE_GRAPH, type LaneBoxLayout } from "./laneGraph";
 import { GRAPH_STATE_OF } from "./lanes";
 import { StateWord } from "./StateMark";
@@ -8,19 +9,21 @@ import { StateWord } from "./StateMark";
 type BoxStyle = CSSProperties & Record<"--box", string>;
 
 /** REQ-UI-118: one lane box, tinted by its lane colour, with a two-line header; "No lane" is a dashed neutral box. */
-export function LaneBox({ box }: { box: LaneBoxLayout }) {
+export function LaneBox({ box, tone = "none" }: { box: LaneBoxLayout; tone?: SurfaceTone }) {
   const name = box.lane ?? "No lane";
   const style: BoxStyle = { left: box.x, top: box.y, width: box.w, height: box.h, "--box": `var(--lane-${box.slot})` };
   return (
     <section
       aria-label={`Lane ${name}`}
       data-lane={box.lane ?? ""}
+      data-focus-tone={tone}
       style={style}
       className={cn(
-        "absolute overflow-hidden rounded-lg border",
+        "absolute overflow-hidden rounded-lg border transition-[opacity,filter] motion-reduce:transition-none",
         box.lane === null
           ? "border-2 border-dashed border-muted-foreground bg-muted/40"
           : "border-[color-mix(in_srgb,var(--box)_55%,transparent)] bg-[color-mix(in_srgb,var(--box)_9%,var(--card))] dark:border-[color-mix(in_srgb,var(--box)_60%,transparent)] dark:bg-[color-mix(in_srgb,var(--box)_16%,var(--card))]",
+        surfaceToneClass(tone),
       )}
     >
       <header className="flex flex-col gap-1 px-3.5 pt-3" style={{ height: LANE_GRAPH.head }}>

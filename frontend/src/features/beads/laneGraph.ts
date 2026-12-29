@@ -539,6 +539,21 @@ export function laneGraphChain(graph: LaneGraph, id: string): { nodes: Set<strin
   return { nodes: new Set([...up, ...down]), arrows: new Set(arrows.map((a) => `${a.from}>${a.to}`)) };
 }
 
+/** Direct upstream blockers and downstream dependents of `id` in a `LaneGraph`. */
+export function laneGraphNeighbors(graph: LaneGraph, id: string): { blockers: BeadSummary[]; dependents: BeadSummary[] } {
+  const byId = new Map(graph.cards.map((c) => [c.bead.id, c.bead]));
+  const blockerIds = new Set<string>();
+  const dependentIds = new Set<string>();
+  for (const a of graph.arrows) {
+    if (a.to === id && byId.has(a.from)) blockerIds.add(a.from);
+    if (a.from === id && byId.has(a.to)) dependentIds.add(a.to);
+  }
+  return {
+    blockers: [...blockerIds].map((k) => byId.get(k)!),
+    dependents: [...dependentIds].map((k) => byId.get(k)!),
+  };
+}
+
 /** The lines a screen reader reads: one per lane, one per arrow, then one per chip of a track that is not drawn. */
 export function laneGraphLines(graph: LaneGraph): LaneGraphLine[] {
   const cards = new Map(graph.cards.map((c) => [c.bead.id, c.bead]));

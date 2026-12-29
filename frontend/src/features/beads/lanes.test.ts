@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BeadSummary } from "./api";
 import { bead } from "./beadFixtures";
-import { hasLanes, LANE, laneState, laneStep, laneSummary, lanesOf, type LaneBoard, type Point } from "./lanes";
+import { E12, e12, tracks } from "./laneFixtures";
+import { hasLanes, LANE, laneBoardChain, laneState, laneStep, laneSummary, lanesOf, type LaneBoard, type Point } from "./lanes";
 
 const NOW = new Date("2026-11-20T10:00:00Z");
 const E = "ex-e12";
@@ -399,3 +400,25 @@ describe("laneSummary", () => {
     expect(laneSummary(board(ALL, ids([t4])))).toContain("qa #4 waits for be #2: merge pending");
   });
 });
+
+describe("laneBoardChain", () => {
+  it("returns transitive chain, arrow keys, gate marker keys, and direct neighbors", () => {
+    const b = lanesOf(e12, E12, new Set(tracks.map((t) => t.id)), new Date("2026-11-20T10:00:00Z"));
+    const chain = laneBoardChain(b, `${E12}.4`);
+    expect([...chain.nodes].sort()).toEqual([`${E12}.1`, `${E12}.2`, `${E12}.3`, `${E12}.4`]);
+    expect(chain.blockers.map((x) => x.id).sort()).toEqual([`${E12}.2`, `${E12}.3`]);
+    expect(chain.dependents).toEqual([]);
+    expect(chain.arrows.size).toBeGreaterThanOrEqual(3);
+    expect(chain.markers.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it("handles cycles without infinite loops", () => {
+    const ep = bead("cyc", { issue_type: "epic" });
+    const x = bead("cyc.1", { parent: "cyc", lane: "a", blocked_by: ["cyc.2"] });
+    const y = bead("cyc.2", { parent: "cyc", lane: "b", blocked_by: ["cyc.1"] });
+    const b = lanesOf([ep, x, y], "cyc", new Set(["cyc.1", "cyc.2"]), new Date("2026-11-20T10:00:00Z"));
+    const chain = laneBoardChain(b, "cyc.1");
+    expect([...chain.nodes].sort()).toEqual(["cyc.1", "cyc.2"]);
+  });
+});
+

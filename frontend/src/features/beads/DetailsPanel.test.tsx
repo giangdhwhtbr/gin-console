@@ -107,4 +107,39 @@ describe("DetailsPanel", () => {
     render(<DetailsPanel project="alpha" id="t-1" onClose={vi.fn()} />);
     expect(screen.getByRole("complementary", { name: "Bead details" })).toHaveClass("hidden", "lg:block");
   });
+
+  it("supports floating drawer mode and Focus toggle button", async () => {
+    stub();
+    const onToggle = vi.fn();
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <DetailsPanel
+        project="p"
+        id="b-1"
+        floating
+        focusAction={{ active: false, onToggle }}
+        onClose={onClose}
+      />,
+    );
+    const aside = screen.getByRole("complementary", { name: "Bead details" });
+    expect(aside.className).toContain("shadow-lg");
+    expect(aside).not.toHaveClass("hidden");
+    const focusBtn = screen.getByRole("button", { name: "Focus in graph" });
+    expect(focusBtn).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(focusBtn);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <DetailsPanel
+        project="p"
+        id="b-1"
+        floating
+        focusAction={{ active: true, onToggle }}
+        onClose={onClose}
+      />,
+    );
+    const exitBtn = screen.getByRole("button", { name: "Exit focus" });
+    expect(exitBtn).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByRole("heading", { name: "Task One" })).toBeInTheDocument();
+  });
 });

@@ -1292,7 +1292,7 @@ WHEN the frontend opens an old Dependencies link, it SHALL replace it in the bro
 - THEN `/beads/p/e-1` is shown, not the old link
 
 ### REQ-UI-077: Zoom
-The Graph view (REQ-UI-106) SHALL offer the buttons "Zoom in" and "Zoom out" that change the scale by 10% between 40% and 200%, the button "Fit to view" that scales the graph to the width of the canvas without going above 100%, and the current scale as a percentage, SHALL start fitted, SHALL zoom with the wheel while `Ctrl` or `⌘` is held, SHALL let the user pan sideways with the scroll bar of the canvas and the usual sideways gestures and up and down by scrolling the page (REQ-UI-122), and SHALL not remember the scale.
+The Graph view (REQ-UI-106) and Lanes view (REQ-UI-111) SHALL offer the buttons "Zoom in" and "Zoom out" that change the scale by 10% between 25% and 200%, the button "Fit to view" that scales the canvas to fit both axes inside the unobstructed bounded interactive viewport without going above 100%, and the current scale as a clickable percentage button that resets to 100%, SHALL start fitted, SHALL zoom with the wheel while `Ctrl` or `⌘` is held in inline mode (and with plain wheel in expanded mode), SHALL let the user pan in 2D inside the bounded interactive viewport (REQ-UI-122), and SHALL not remember the scale.
 
 #### Scenario: Buttons
 - GIVEN the graph at 100%
@@ -1300,24 +1300,24 @@ The Graph view (REQ-UI-106) SHALL offer the buttons "Zoom in" and "Zoom out" tha
 - THEN the percentage reads 80%
 
 #### Scenario: Limits
-- GIVEN the graph at 40%
+- GIVEN the graph at 25%
 - WHEN the user presses "Zoom out"
-- THEN it stays at 40%
+- THEN it stays at 25%
 
 #### Scenario: Fit
-- GIVEN a graph wider than the canvas
+- GIVEN a graph wider or taller than the bounded viewport
 - WHEN the Graph view opens or the user presses "Fit to view"
-- THEN the whole width of the graph is visible and the percentage is below 100%
+- THEN both axes of the graph fit inside the unobstructed viewport and the percentage is below 100% (clamped to at least 25%)
 
-#### Scenario: Fit a tall graph
-- GIVEN a graph narrower than the canvas and taller than the window
+#### Scenario: Fit a small graph
+- GIVEN a graph smaller than the bounded viewport on both axes
 - WHEN the user presses "Fit to view"
-- THEN the percentage reads 100% and the page scrolls to show the rest of the graph
+- THEN the percentage reads 100% and the graph centers inside the unobstructed viewport
 
 #### Scenario: Wheel
-- GIVEN the pointer is over the canvas
-- WHEN the user turns the wheel with `Ctrl` held
-- THEN the scale changes, and without `Ctrl` the page scrolls as usual
+- GIVEN the pointer is over the inline canvas
+- WHEN the user turns the wheel with `Ctrl` or `⌘` held
+- THEN the scale changes anchored to the pointer, and without `Ctrl` or `⌘` the page scrolls as usual
 
 ### REQ-UI-078: Side panels scroll on their own
 WHILE the window is 1024px wide or more, the details panel of every Beads view (REQ-UI-148) and the discussion column of a bead page SHALL stay in view while the page scrolls, SHALL be no taller than the window less 3rem, SHALL scroll inside themselves when their content is taller, SHALL not pass the scroll on to the page when they reach their end, and SHALL be reachable with the keyboard with a name that says what they hold.
@@ -2330,25 +2330,37 @@ Source: `assets/2026-11-20/mockup/index.html`, `assets/2026-11-20/shots/b-dark.p
 - WHEN the Graph is shown
 - THEN they sit in a dashed box "No lane" with the strand "1/2" and no swatch or state
 
-### REQ-UI-122: Canvas scrolling
+### REQ-UI-122: Interactive canvas, Focus mode, and floating overlays
 Type: non-functional
 Category: usability
-The canvas of the Graph view (REQ-UI-106), with its nodes or lane boxes (REQ-UI-117), and the canvas of the Lanes view (REQ-UI-111), on the Beads page and on the Graph and Lanes tabs of an epic page (REQ-UI-119), SHALL each be as tall as its content at the current scale. They SHALL scroll only sideways, with no vertical scroll bar of their own, and SHALL leave the page as the one vertical scroller. A wheel turn or a vertical swipe over a canvas without `Ctrl` or `⌘` SHALL scroll the page. A sideways swipe SHALL move the canvas and SHALL NOT pass on to the browser's history at the canvas's edge. The details panel and the discussion column keep their own scroll (REQ-UI-078).
+The canvas of the Graph view (REQ-UI-106), with its layered nodes or lane boxes (REQ-UI-117), and the canvas of the Lanes view (REQ-UI-111), on the Beads page and on the Graph and Lanes tabs of an epic page (REQ-UI-119), SHALL each render inside a shared bounded interactive pan/zoom viewport (`overflow-hidden`, `isolate`, dot-grid surface, inline height `h-[72vh] min-h-[460px] max-h-[820px]` on desktop and `h-[65vh] min-h-[380px]` on narrow screens) instead of growing with content height or using native scroll bars:
+- **Pan and zoom:** Users SHALL pan in 2D by dragging empty canvas, middle-mouse dragging anywhere, or holding `Space` to hand-pan over nodes (with a `4px` drag threshold so short clicks and double-clicks still select or open nodes). Zoom SHALL span `25%` to `200%` in `10%` steps via the floating bottom-center toolbar (`Zoom out`, clickable `%` reset to `100%`, `Zoom in`, `Fit to view`), keyboard shortcuts (`+`/`=`, `-`, `0`), or wheel zoom anchored to the pointer. In the Lanes view, lane headers SHALL stay pinned in a clipped left rail that scales and tracks vertical pan pixel-for-pixel with their rows.
+- **Context-smart wheel:** In inline mode, a plain wheel turn SHALL NOT be prevented so the page scrolls normally without a scroll trap; `Ctrl` or `⌘` + wheel SHALL zoom anchored to the pointer. In expanded full-viewport mode, plain wheel (and `Ctrl`/`⌘` + wheel) SHALL zoom directly anchored to the pointer.
+- **Full-viewport Expand:** Clicking `Expand` in the floating toolbar or pressing `E` (outside text inputs) SHALL promote the viewport to a full-viewport overlay (`fixed inset-0`), locking page scroll, preserving camera, selection, Focus mode, and the Details drawer, and showing a slim top bar with the scope title/trail and a `Collapse` button.
+- **Floating Details drawer:** On Graph and Lanes views, `DetailsPanel` SHALL render as a floating right-hand drawer (`380px` wide) over the canvas rather than shrinking or shifting the canvas grid, keeping its own internal scroll (REQ-UI-078), and SHALL offer a `Focus` / `Exit focus` button in its header while the selected bead is drawn.
+- **Quick node jump (`NodeJump`):** A top-left `"Jump to node"` control (offset right of the Lanes header rail) SHALL filter drawn nodes by ID, title, or lane with keyboard (`ArrowDown`/`ArrowUp`/`Enter`) and pointer selection, immediately selecting, focusing, and smoothly panning/zooming to the chosen node.
+- **Two-level selection and Focus mode:** Single-clicking a node SHALL select it, open the floating Details drawer, keep its full upstream/downstream chain sharp at 100%, and softly dim unrelated nodes, edges, lane boxes/rows, and merge markers (`opacity-40`, no blur) without moving the camera. Entering **Focus mode** (via the `Focus` button in the drawer header or floating toolbar, pressing `F`, or picking from `NodeJump`) SHALL highlight the focused node with an emphasized ring (`ring-2`), keep its full upstream/downstream chain sharp at 100%, heavily fade and blur unrelated nodes, edges, lane boxes/rows, and merge markers (`opacity-15 blur-[2px]`), smoothly pan and zoom to center the focused node inside the unobstructed canvas area (zooming to `100%` if below `90%`, keeping scale if `>= 90%`, and disabling animation when `prefers-reduced-motion: reduce`), and display a top-center `FocusBanner` showing the focused bead ID and title, interactive upstream/downstream counts with direct quick-hop popovers, `Fit chain`, and `Exit focus`. Clicking another node while focused SHALL pivot Focus to it; clicking empty canvas background SHALL exit Focus mode.
+- **Layered `Esc`:** Each `Escape` press SHALL unwind one layer in order: close an open `NodeJump` dropdown or `FocusBanner` hop popover, else exit Focus mode (keeping selection and drawer open), else close the Details drawer (`select=none`), else exit expanded full-viewport mode.
 
-#### Scenario: Wheel over the Lanes view
-- GIVEN the Lanes view of `ex-e12` at 1440×900, with the page scrolled to the top and the pointer over the cards
-- WHEN the user turns the wheel down
-- THEN the page scrolls down and the canvas has no vertical scroll bar
+#### Scenario: Inline wheel over the Graph and Lanes views
+- GIVEN the Graph or Lanes view of `ex-e12` in inline mode with the pointer over the canvas
+- WHEN the user turns the wheel without `Ctrl` or `⌘`
+- THEN the wheel event is not prevented and the page scrolls normally, whereas turning the wheel with `Ctrl` or `⌘` zooms the canvas toward the pointer
 
-#### Scenario: Wheel over the Graph view
-- GIVEN the Graph view of `ex-e12` with "Show closed" on at 1440×900, where the page is taller than the window, with the pointer over a lane box
-- WHEN the user turns the wheel down
-- THEN the page scrolls down
+#### Scenario: Expanded full-viewport mode
+- GIVEN the Graph or Lanes view of `ex-e12`
+- WHEN the user clicks Expand or presses `E`
+- THEN the canvas expands to fill the viewport with a slim top bar and Collapse button, body scroll locks, plain wheel zooms directly toward the pointer, and existing camera, selection, Focus mode, and floating Details drawer are preserved
 
-#### Scenario: Sideways
-- GIVEN the Graph view of the project wider than the window
-- WHEN the user scrolls sideways over the canvas
-- THEN the canvas moves sideways and the page does not move
+#### Scenario: Focus mode isolation and FocusBanner navigation
+- GIVEN a selected node in the Graph or Lanes view
+- WHEN the user activates Focus mode (via Focus button, `F`, or `NodeJump`)
+- THEN the focused node gains a `ring-2` emphasis, its upstream and downstream chain stays sharp, unrelated nodes, edges, lane boxes/rows, and merge markers fade and blur (`opacity-15 blur-[2px]`), the camera centers on the node clear of the floating Details drawer and Lanes rail, and `FocusBanner` offers upstream/downstream quick-hop lists, `Fit chain`, and `Exit focus`
+
+#### Scenario: Layered Escape unwinding
+- GIVEN expanded mode with `NodeJump` open while Focus mode and the floating Details drawer are active
+- WHEN the user presses `Escape` four times
+- THEN the first press closes `NodeJump`, the second exits Focus mode, the third closes the Details drawer, and the fourth collapses full-viewport mode
 
 ### REQ-UI-119: Epic page tabs
 WHEN a bead of type `epic` is shown as a page (not as the details panel of another view), the bead page SHALL keep its title, badges and facts (REQ-UI-028, REQ-UI-110) above a tab list "Overview", "Graph", "Lanes", "Discussion (N)" and "Cost", SHALL show "Lanes" only while the epic has a loaded child that is not a merge gate and whose `lane` is not `null` (REQ-UI-111), SHALL keep the open tab in the URL as `tab` (`overview` when absent or unknown, or when it names "lanes" for an epic without lanes), SHALL change tab with the Left and Right arrow keys with `aria-selected` on the open tab, and SHALL show in each tab:

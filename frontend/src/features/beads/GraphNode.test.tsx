@@ -102,3 +102,36 @@ describe("GraphNodeButton selection", () => {
     expect(selected).not.toHaveClass("ring-2");
   });
 });
+
+describe("GraphNodeButton focus tones", () => {
+  const mkNode = () => ({
+    bead: bead("e-1", { status: "open" }),
+    external: false,
+    layer: 0,
+    order: 0,
+    group: "layer" as const,
+    hasKids: false,
+    counts: { done: 0, inProgress: 0, blocked: 0, ready: 0, deferred: 0 },
+  });
+
+  it("applies blur and heavy fade when tone is blur, soft dim when dim, and identity ring only when focused", () => {
+    const { rerender } = render(<GraphNodeButton node={mkNode()} at={{ x: 0, y: 0 }} selected={false} dimmed={false} tone="blur" tabStop choose={fakeChoose()} />);
+    const btn = screen.getByRole("button");
+    expect(btn).toHaveAttribute("data-focus-tone", "blur");
+    expect(btn).toHaveAttribute("data-dimmed", "true");
+    expect(btn.className).toContain("opacity-15");
+    expect(btn.className).toContain("blur-[2px]");
+
+    rerender(<GraphNodeButton node={mkNode()} at={{ x: 0, y: 0 }} selected={false} dimmed={false} tone="dim" tabStop choose={fakeChoose()} />);
+    expect(btn).toHaveAttribute("data-focus-tone", "dim");
+    expect(btn).toHaveAttribute("data-dimmed", "true");
+    expect(btn.className).toContain("opacity-40");
+    expect(btn.className).not.toContain("blur-[2px]");
+    expect(btn).not.toHaveClass("ring-2");
+
+    rerender(<GraphNodeButton node={mkNode()} at={{ x: 0, y: 0 }} selected dimmed={false} tone="focused" tabStop choose={fakeChoose()} />);
+    expect(btn).toHaveAttribute("data-focus-tone", "focused");
+    expect(btn).toHaveAttribute("data-dimmed", "false");
+    expect(btn).toHaveClass("ring-2", "ring-identity");
+  });
+});

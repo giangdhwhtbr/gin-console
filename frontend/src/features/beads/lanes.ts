@@ -322,3 +322,59 @@ export function laneLines(board: LaneBoard): LaneLine[] {
 
 /** The texts of `laneLines`. */
 export const laneSummary = (board: LaneBoard): string[] => laneLines(board).map((l) => l.text);
+
+export const laneArrowKey = (arrow: Pick<LaneArrow, "from" | "to" | "gate">) => `${arrow.from}>${arrow.to}>${arrow.gate?.id ?? ""}`;
+export const laneMarkerKey = (marker: Pick<LaneMarker, "gate" | "to">) => `${marker.gate.id}>${marker.to}`;
+
+/** The card, its full upstream/downstream dependency chain, active arrow/marker keys, and direct neighbors. */
+export function laneBoardChain(
+  board: LaneBoard,
+  id: string,
+): {
+  nodes: Set<string>;
+  arrows: Set<string>;
+  markers: Set<string>;
+  blockers: BeadSummary[];
+  dependents: BeadSummary[];
+} {
+  const byId = new Map(board.rows.flatMap((r) => r.cards.map((c) => [c.bead.id, c.bead] as const)));
+  const reach = (forward: boolean) => {
+    const seen = new Set([id]);
+    for (const todo = [id]; todo.length > 0; ) {
+      const at = todo.pop();
+      for (const a of board.arrows) {
+        const [near, far] = forward ? [a.from, a.to] : [a.to, a.from];
+        if (near === at && !seen.has(far)) {
+          seen.add(far);
+          todo.push(far);
+        }
+      }
+    }
+    return seen;
+  };
+  const up = reach(false);
+  const down = reach(true);
+  const nodes = new Set([...up, ...down]);
+  const hotArrows = board.arrows.filter((a) => (up.has(a.from) && up.has(a.to)) || (down.has(a.from) && down.has(a.to)));
+  const arrows = new Set(hotArrows.map(laneArrowKey));
+  const hotGateTargets = new Set(hotArrows.flatMap((a) => (a.gate === null ? [] : [`${a.gate.id}>${a.to}`])));
+  const markers = new Set(
+    board.markers
+      .filter((m) => hotGateTargets.has(laneMarkerKey(m)) || (m.to === id && !board.arrows.some((a) => a.gate?.id === m.gate.id && a.to === m.to)))
+      .map(laneMarkerKey),
+  );
+  const blockerIds = new Set<string>();
+  const dependentIds = new Set<string>();
+  for (const a of board.arrows) {
+    if (a.to === id && byId.has(a.from)) blockerIds.add(a.from);
+    if (a.from === id && byId.has(a.to)) dependentIds.add(a.to);
+  }
+  return {
+    nodes,
+    arrows,
+    markers,
+    blockers: [...blockerIds].map((k) => byId.get(k)!),
+    dependents: [...dependentIds].map((k) => byId.get(k)!),
+  };
+}
+

@@ -282,6 +282,20 @@ export function scopeGraph(beads: readonly BeadSummary[], scope: string | null, 
   return { nodes, edges, cycle, unlinked: inside.length - shown.length };
 }
 
+/** Re-lay out only the nodes in `keepIds` and the edges connecting them, compacting layers and columns. */
+export function isolateGraph(graph: Graph, keepIds: ReadonlySet<string>): Graph {
+  const keptNodes = graph.nodes.filter((n) => keepIds.has(n.bead.id));
+  const ids = keptNodes.map((n) => n.bead.id);
+  const byId = new Map(keptNodes.map((n) => [n.bead.id, n.bead]));
+  const external = new Set(keptNodes.filter((n) => n.external).map((n) => n.bead.id));
+  const parents = new Set(keptNodes.filter((n) => n.hasKids).map((n) => n.bead.id));
+  const edges = graph.edges.filter((e) => keepIds.has(e.from) && keepIds.has(e.to));
+  const { nodes, cycle } = layout(byId, ids, external, edges, parents);
+  const normalized =
+    edges.length === 0 && nodes.length === 1 ? [{ ...nodes[0], group: "layer" as const, layer: 0, order: 0 }] : nodes;
+  return { nodes: normalized, edges, cycle, unlinked: 0 };
+}
+
 function reach(edges: readonly Link[], start: string, forward: boolean): Set<string> {
   const adj = new Map<string, string[]>();
   for (const e of edges) {
@@ -309,6 +323,21 @@ export function chainOf(graph: Graph, id: string): { nodes: Set<string>; edges: 
   const down = new Set([id, ...reach(graph.edges, id, true)]);
   const edges = graph.edges.filter((e) => (up.has(e.from) && up.has(e.to)) || (down.has(e.from) && down.has(e.to)));
   return { nodes: new Set([...up, ...down]), edges: new Set(edges.map(edgeKey)) };
+}
+
+/** Direct upstream blockers and downstream dependents of `id` in `graph`. */
+export function graphNeighbors(graph: Graph, id: string): { blockers: BeadSummary[]; dependents: BeadSummary[] } {
+  const byId = new Map(graph.nodes.map((n) => [n.bead.id, n.bead]));
+  const blockerIds = new Set<string>();
+  const dependentIds = new Set<string>();
+  for (const e of graph.edges) {
+    if (e.to === id && byId.has(e.from)) blockerIds.add(e.from);
+    if (e.from === id && byId.has(e.to)) dependentIds.add(e.to);
+  }
+  return {
+    blockers: [...blockerIds].map((k) => byId.get(k)!),
+    dependents: [...dependentIds].map((k) => byId.get(k)!),
+  };
 }
 
 export function step(graph: Graph, id: string, key: StepKey): string | null {

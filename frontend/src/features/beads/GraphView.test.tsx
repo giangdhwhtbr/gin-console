@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -117,8 +118,8 @@ describe("GraphView", () => {
   it("REQ-UI-106 the trail returns from an epic to the milestone", async () => {
     const back = view({ milestone: "m2", filters: { scope: "e1" } });
     const trail = screen.getByRole("navigation", { name: "Graph scope" });
-    expect(within(trail).getAllByRole("button").map((b) => b.textContent)).toEqual(["m2", "e1"]);
-    await userEvent.click(within(trail).getByRole("button", { name: "m2" }));
+    expect(within(trail).getAllByRole("button").map((b) => b.textContent)).toEqual(["Title m2", "Title e1"]);
+    await userEvent.click(within(trail).getByRole("button", { name: "Title m2" }));
     expect(back).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "" }));
     expect(node("e1.1")).toBeInTheDocument();
   });
@@ -142,7 +143,7 @@ describe("GraphView", () => {
   it("REQ-UI-106 the trail skips milestone beads; the project item returns to the project scope", async () => {
     const onChange = view({ milestone: "all", filters: { scope: "e1" } });
     const trail = screen.getByRole("navigation", { name: "Graph scope" });
-    expect(within(trail).getAllByRole("button").map((b) => b.textContent)).toEqual(["p", "e1"]);
+    expect(within(trail).getAllByRole("button").map((b) => b.textContent)).toEqual(["p", "Title e1"]);
     await userEvent.click(within(trail).getByRole("button", { name: "p" }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "" }));
   });
@@ -169,15 +170,16 @@ describe("GraphView", () => {
   it("REQ-UI-051 REQ-UI-106 No panel on opening an epic: neither the project nor a milestone scope opens the panel", () => {
     view();
     expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
-    expect(screen.getByRole("switch", { name: "Only linked" }).closest(".grid")?.className).not.toContain("lg:grid-cols");
+    expect(screen.getByRole("switch", { name: "Only linked" }).closest(".grid")).toBeNull();
     cleanup();
     view({ milestone: "m2" });
     expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
-    expect(screen.getByRole("switch", { name: "Only linked" }).closest(".grid")?.className).not.toContain("lg:grid-cols");
+    expect(screen.getByRole("switch", { name: "Only linked" }).closest(".grid")).toBeNull();
     cleanup();
     view({ milestone: "m2", filters: { select: "e1" } });
     const panel = screen.getByRole("complementary", { name: "Bead details" });
-    expect(panel.closest(".grid")?.className).toContain("lg:grid-cols");
+    expect(screen.getByTestId("graph-canvas")).toContainElement(panel);
+    expect(panel.closest(".grid")).toBeNull();
   });
 
   it("REQ-UI-051 close writes select=none and focus returns to the node", async () => {
@@ -207,7 +209,7 @@ describe("GraphView", () => {
 
   it("REQ-UI-051 the breadcrumb resets select to the new scope's default", async () => {
     const onChange = view({ milestone: "m2", filters: { scope: "e1", select: "none" } });
-    await userEvent.click(within(screen.getByRole("navigation", { name: "Graph scope" })).getByRole("button", { name: "m2" }));
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Graph scope" })).getByRole("button", { name: "Title m2" }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ scope: "", select: "" }));
   });
 });
@@ -226,7 +228,7 @@ describe("GraphView of an epic scope", () => {
     expect(node("a")).toBeInTheDocument();
     expect(node("b")).toHaveAttribute("aria-pressed", "false");
     expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
-    expect(node("a")?.closest(".grid")?.className).not.toContain("lg:grid-cols");
+    expect(node("a")?.closest(".grid")).toBeNull();
   });
 
   it("REQ-UI-051 Selected at first and Restored: select=b selects b, shows its panel and highlights its chain", () => {
@@ -246,7 +248,7 @@ describe("GraphView of an epic scope", () => {
     rerender(<GraphView {...props} filters={{ ...props.filters, select: "none" }} />);
     expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
     expect(node("b")).toHaveFocus();
-    expect(node("a")?.closest(".grid")?.className).not.toContain("lg:grid-cols");
+    expect(node("a")?.closest(".grid")).toBeNull();
   });
 
   it("REQ-UI-051 Restored: select=none keeps the panel closed on a reload", () => {
@@ -301,7 +303,7 @@ describe("GraphView of an epic scope", () => {
     const x = bead("x", { parent: "e-1", blocked_by: ["y"] });
     const y = bead("y", { parent: "e-1", blocked_by: ["x"] });
     scoped("", [e, x, y]);
-    expect(screen.getByRole("status")).toHaveTextContent("Dependency cycle between x, y");
+    expect(screen.getByRole("status")).toHaveTextContent("Dependency cycle between Title x, Title y");
     expect(node("x")).toBeInTheDocument();
     expect(node("y")).toBeInTheDocument();
   });
@@ -319,7 +321,8 @@ describe("GraphView of an epic scope", () => {
   it("REQ-UI-078 the Graph view's details panel stays in view, scrolls by itself and takes focus", () => {
     scoped("b");
     const panel = screen.getByRole("complementary", { name: "Bead details" });
-    expect(panel).toHaveClass("lg:sticky", "lg:max-h-[calc(100dvh-3rem)]", "lg:overflow-y-auto", "lg:overscroll-contain");
+    expect(screen.getByTestId("graph-canvas")).toContainElement(panel);
+    expect(panel).toHaveClass("h-full", "overflow-y-auto", "shadow-lg");
     expect(panel).toHaveAttribute("tabindex", "0");
   });
 });
@@ -426,15 +429,159 @@ describe("GraphView merge gates", () => {
       expect(await screen.findByRole("button", { name: "Show children" })).toBeInTheDocument();
     });
 
-    it("REQ-UI-148 REQ-UI-051 Narrow window: the panel is hidden under 1024px and the node stays pressed", () => {
+    it("REQ-UI-148 REQ-UI-051 Floating drawer stays visible and the node stays pressed", () => {
       view({ milestone: "m2", filters: { select: "e1" } });
-      expect(panel()).toHaveClass("hidden", "lg:block");
+      expect(panel()).not.toHaveClass("hidden");
+      expect(panel()).toHaveClass("shadow-lg");
       expect(node("e1")).toHaveAttribute("aria-pressed", "true");
     });
 
     it("REQ-UI-148 a select the view does not draw keeps the panel with the note", () => {
       view({ milestone: "m2", filters: { select: "e1.1" } });
       expect(within(panel()).getByText("Not in the current list")).toBeInTheDocument();
+      expect(within(panel()).queryByRole("button", { name: "Focus in graph" })).toBeNull();
+    });
+
+    it("REQ-UI-148 empty matched list keeps the details panel with the note and close button", async () => {
+      const onChange = view({ milestone: "m2", matched: [], filters: { select: "e1" } });
+      expect(screen.getByText("No beads match these filters")).toBeInTheDocument();
+      const details = panel();
+      expect(within(details).getByText("Not in the current list")).toBeInTheDocument();
+      await userEvent.click(within(details).getByRole("button", { name: "Close details" }));
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ select: "none" }));
+    });
+  });
+
+  describe("Focus mode and floating drawer interactions", () => {
+    const e = bead("e-1", { issue_type: "epic" });
+    const a = bead("a", { parent: "e-1" });
+    const b = bead("b", { parent: "e-1", blocked_by: ["a"] });
+    const z = bead("z", { parent: "e-1" });
+    const set = [e, a, b, z];
+
+    function StatefulGraph({
+      beads = set,
+      matched = set,
+      initial = "?view=graph&scope=e-1",
+    }: {
+      beads?: BeadSummary[];
+      matched?: BeadSummary[];
+      initial?: string;
+    }) {
+      const [filters, setFilters] = useState(() => parseFilters(initial));
+      return (
+        <GraphView
+          project="p"
+          beads={beads}
+          matched={matched}
+          milestone="all"
+          filters={filters}
+          onChange={setFilters}
+        />
+      );
+    }
+
+    it("selecting a node dims lightly and opens floating Details; clicking Focus isolates only related nodes (and can toggle to Blur others); Escape unwinds Focus then Details", async () => {
+      stubDetails(set);
+      render(<StatefulGraph />);
+
+      // Click b -> selects it (light dim, no blur, floating Details opens with Focus button)
+      await userEvent.click(node("b")!);
+      const details = screen.getByRole("complementary", { name: "Bead details" });
+      expect(screen.getByTestId("graph-canvas")).toContainElement(details);
+      expect(node("b")).toHaveAttribute("aria-pressed", "true");
+      expect(node("b")).toHaveAttribute("data-focus-tone", "related");
+      expect(node("z")).toHaveAttribute("data-focus-tone", "dim");
+      expect(node("z")?.className).not.toContain("blur-[2px]");
+      expect(screen.queryByRole("status", { name: "Focus mode" })).toBeNull();
+
+      // Click Focus in Details drawer -> isolates ONLY related nodes (a and b); unrelated z is hidden
+      await userEvent.click(within(details).getByRole("button", { name: "Focus in graph" }));
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+      expect(node("b")).toHaveAttribute("data-focus-tone", "focused");
+      expect(node("a")).toHaveAttribute("data-focus-tone", "related");
+      expect(node("z")).toBeNull();
+
+      // Toggle Only related -> Blur others restores z blurred in full context
+      await userEvent.click(screen.getByRole("button", { name: "Only related" }));
+      expect(screen.getByRole("button", { name: "Blur others" })).toBeInTheDocument();
+      expect(node("z")).toHaveAttribute("data-focus-tone", "blur");
+      expect(node("z")?.className).toContain("blur-[2px]");
+
+      // First Escape exits Focus while keeping Details open
+      screen.getByTestId("graph-canvas").focus();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("status", { name: "Focus mode" })).toBeNull();
+      expect(screen.getByRole("complementary", { name: "Bead details" })).toBeInTheDocument();
+      expect(node("z")).toHaveAttribute("data-focus-tone", "dim");
+
+      // Second Escape closes Details
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
+      expect(node("z")).toHaveAttribute("data-focus-tone", "none");
+    });
+
+    it("Jump to node isolates related dependencies without opening Details drawer, and Details opens on demand", async () => {
+      stubDetails(set);
+      render(<StatefulGraph />);
+
+      await userEvent.click(screen.getByRole("button", { name: "Jump to node" }));
+      await userEvent.type(screen.getByRole("combobox", { name: "Jump to node" }), "b");
+      await userEvent.keyboard("{Enter}");
+
+      // Focus isolates a & b without opening the Details drawer
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+      expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
+      expect(node("b")).toHaveAttribute("data-focus-tone", "focused");
+      expect(node("a")).toHaveAttribute("data-focus-tone", "related");
+      expect(node("z")).toBeNull();
+
+      // Clicking Details in FocusBanner opens Details, and closing Details keeps Focus active
+      await userEvent.click(screen.getByRole("button", { name: "Details" }));
+      const details = screen.getByRole("complementary", { name: "Bead details" });
+      expect(details).toBeInTheDocument();
+      await userEvent.click(within(details).getByRole("button", { name: "Close details" }));
+      expect(screen.queryByRole("complementary", { name: "Bead details" })).toBeNull();
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+      expect(node("z")).toBeNull();
+    });
+
+    it("clears Focus mode when the focused node is filtered out or scope changes", async () => {
+      stubDetails(set);
+      const { rerender } = render(<StatefulGraph beads={set} matched={set} />);
+
+      await userEvent.click(node("b")!);
+      await userEvent.click(screen.getByRole("button", { name: "Focus in graph" }));
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+
+      // Filter out b -> Focus mode clears automatically
+      rerender(<StatefulGraph beads={set} matched={[e, a, z]} />);
+      expect(screen.queryByRole("status", { name: "Focus mode" })).toBeNull();
+      expect(node("z")).toHaveAttribute("data-focus-tone", "none");
+
+      // Re-focus on b, then change scope via breadcrumb -> Focus clears
+      rerender(<StatefulGraph beads={set} matched={set} />);
+      await userEvent.click(node("b")!);
+      await userEvent.click(screen.getByRole("button", { name: "Focus in graph" }));
+      expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+      await userEvent.click(within(screen.getByRole("navigation", { name: "Graph scope" })).getByRole("button", { name: "p" }));
+      expect(screen.queryByRole("status", { name: "Focus mode" })).toBeNull();
+    });
+
+    it("expanded mode keeps a single Graph scope navigation landmark and resets when filters match 0 items", async () => {
+      stubDetails(set);
+      const { rerender } = render(<StatefulGraph beads={set} matched={set} />);
+      expect(screen.getAllByRole("navigation", { name: "Graph scope" })).toHaveLength(1);
+      await userEvent.click(screen.getByRole("button", { name: "Expand canvas" }));
+      expect(screen.getAllByRole("navigation", { name: "Graph scope" })).toHaveLength(1);
+
+      // Filtering to 0 items clears expanded so outer ScopeTrail stays visible and expanded is not armed on return
+      rerender(<StatefulGraph beads={set} matched={[]} />);
+      expect(screen.getByText("No beads match these filters")).toBeInTheDocument();
+      expect(screen.getAllByRole("navigation", { name: "Graph scope" })).toHaveLength(1);
+
+      rerender(<StatefulGraph beads={set} matched={set} />);
+      expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull();
     });
   });
 });

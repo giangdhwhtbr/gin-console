@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BeadDetail, BeadSummary, Comment } from "./api";
@@ -290,21 +290,30 @@ describe("EpicPage", () => {
     expect(screen.queryByRole("tablist", { name: "Epic views" })).toBeNull();
   });
 
-  it("REQ-UI-122 Graph tab canvas: as tall as its content, scrolls only sideways", async () => {
+  it("REQ-UI-122 Graph tab canvas: bounded interactive viewport lets plain wheel pass inline and Ctrl+wheel zooms", async () => {
     stubE3();
     open("ex-e3", "?tab=graph");
     const canvas = await screen.findByTestId("graph-canvas");
-    for (const c of ["overflow-x-auto", "overflow-y-hidden", "overscroll-x-contain"]) expect(canvas).toHaveClass(c);
-    expect(Number.parseFloat(canvas.style.height)).toBeGreaterThan(0);
-    expect(canvas.className).not.toContain("100dvh");
+    expect(canvas).toHaveClass("isolate", "overflow-hidden");
+    const zoom = within(screen.getByRole("group", { name: "Zoom" }));
+    expect(zoom.getByText("100%")).toBeInTheDocument();
+    expect(fireEvent.wheel(canvas, { deltaY: 600 })).toBe(true);
+    expect(zoom.getByText("100%")).toBeInTheDocument();
+    expect(fireEvent.wheel(canvas, { deltaY: -100, ctrlKey: true })).toBe(false);
+    expect(zoom.getByText("110%")).toBeInTheDocument();
   });
 
-  it("REQ-UI-122 Graph tab canvas of an epic with lanes: the lane box canvas scrolls only sideways", async () => {
+  it("REQ-UI-122 Graph tab canvas of an epic with lanes: bounded interactive viewport lets plain wheel pass inline and Ctrl+wheel zooms", async () => {
     stubE12();
     open(E12, "?tab=graph");
     const canvas = await screen.findByTestId("graph-canvas");
-    for (const c of ["overflow-x-auto", "overflow-y-hidden"]) expect(canvas).toHaveClass(c);
-    expect(canvas.style.height).not.toBe("");
+    expect(canvas).toHaveClass("isolate", "overflow-hidden");
+    const zoom = within(screen.getByRole("group", { name: "Zoom" }));
+    expect(zoom.getByText("100%")).toBeInTheDocument();
+    expect(fireEvent.wheel(canvas, { deltaY: 600 })).toBe(true);
+    expect(zoom.getByText("100%")).toBeInTheDocument();
+    expect(fireEvent.wheel(canvas, { deltaY: -100, ctrlKey: true })).toBe(false);
+    expect(zoom.getByText("110%")).toBeInTheDocument();
   });
 });
 

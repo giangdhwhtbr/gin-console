@@ -9,9 +9,19 @@ import { LaneGraphCanvas } from "./LaneGraphCanvas";
 const NOW = new Date("2026-11-20T10:00:00Z");
 const graph = laneGraph(e12, E12, new Set(e12.map((b) => b.id)), NOW);
 
-function show(selected = "") {
+function show(selected = "", extra: { focused?: boolean; expanded?: boolean } = {}) {
   const fns = { ...fakeChoose(), onEscape: vi.fn() };
-  render(<LaneGraphCanvas graph={graph} beads={e12} selected={selected} tabStop={`${E12}.1`} choose={fns} onEscape={fns.onEscape} />);
+  render(
+    <LaneGraphCanvas
+      graph={graph}
+      beads={e12}
+      selected={selected}
+      tabStop={`${E12}.1`}
+      choose={fns}
+      onEscape={fns.onEscape}
+      {...extra}
+    />,
+  );
   return fns;
 }
 const node = (n: number) => document.querySelector<HTMLElement>(`[data-node="${E12}.${n}"]`);
@@ -91,13 +101,44 @@ describe("LaneGraphCanvas", () => {
     expect(fireEvent.wheel(screen.getByTestId("graph-canvas"), { deltaY: -100, ctrlKey: true })).toBe(false);
   });
 
-  it("REQ-UI-122 Wheel over the Graph view: a lane box canvas scrolls only sideways, is as tall as its graph and a plain wheel is not prevented", () => {
+  it("REQ-UI-122 Wheel over the Graph view: bounded interactive viewport lets plain wheel pass inline", () => {
     show();
     const canvas = screen.getByTestId("graph-canvas");
-    for (const c of ["isolate", "overflow-x-auto", "overflow-y-hidden", "overscroll-x-contain"]) expect(canvas.classList.contains(c)).toBe(true);
-    for (const c of ["overflow-auto", "overscroll-contain"]) expect(canvas.classList.contains(c)).toBe(false);
-    expect(canvas.className).not.toContain("100dvh");
-    expect(Number.parseFloat(canvas.style.height)).toBeGreaterThanOrEqual(graph.height);
+    expect(canvas).toHaveClass("isolate", "overflow-hidden");
     expect(fireEvent.wheel(canvas, { deltaY: 600 })).toBe(true);
+  });
+
+  it("Focus mode blurs unrelated lane boxes, merge gate chips, arrows, and cards while keeping the focused chain sharp", () => {
+    show(`${E12}.2`, { focused: true });
+    expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+
+    // Focused card and its chain (1 -> 2 -> 4) remain sharp; 3 and 7 blur
+    expect(node(2)).toHaveAttribute("data-focus-tone", "focused");
+    expect(node(2)).toHaveClass("ring-2");
+    expect(node(1)).toHaveAttribute("data-focus-tone", "related");
+    expect(node(4)).toHaveAttribute("data-focus-tone", "related");
+    expect(node(3)).toHaveAttribute("data-focus-tone", "blur");
+    expect(node(3)?.className).toContain("blur-[2px]");
+    expect(node(7)).toHaveAttribute("data-focus-tone", "blur");
+
+    // Related lane boxes (be, qa) stay sharp; unrelated boxes (fe, No lane) blur
+    expect(screen.getByRole("region", { name: "Lane be" })).toHaveAttribute("data-focus-tone", "none");
+    expect(screen.getByRole("region", { name: "Lane qa" })).toHaveAttribute("data-focus-tone", "none");
+    expect(screen.getByRole("region", { name: "Lane fe" })).toHaveAttribute("data-focus-tone", "blur");
+    expect(screen.getByRole("region", { name: "Lane No lane" })).toHaveAttribute("data-focus-tone", "blur");
+
+    // Hot gate chip (g2 on 2->4) stays sharp; unrelated gate chip (ex-e12.10 on 3->4) blurs
+    const hotChip = document.querySelector(`[data-chip="${g2.id}"]`);
+    const coldChip = document.querySelector('[data-chip="ex-e12.10"]');
+    expect(hotChip).toHaveAttribute("data-focus-tone", "none");
+    expect(hotChip?.className).not.toContain("blur-[2px]");
+    expect(coldChip).toHaveAttribute("data-focus-tone", "blur");
+    expect(coldChip?.className).toContain("blur-[2px]");
+
+    // Hot arrow stays sharp; unrelated arrow blurs
+    const hotArrow = document.querySelector(`[data-arrow="${E12}.2>${E12}.4"]`);
+    const coldArrow = document.querySelector(`[data-arrow="${E12}.3>${E12}.4"]`);
+    expect(hotArrow?.getAttribute("class")).not.toContain("blur-[2px]");
+    expect(coldArrow?.getAttribute("class")).toContain("blur-[2px]");
   });
 });

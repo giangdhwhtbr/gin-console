@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bead, fakeChoose } from "./beadFixtures";
 import { fitWidth, GraphCanvas } from "./GraphCanvas";
-import { NODE, place, scopeGraph } from "./graph";
+import { NODE, scopeGraph } from "./graph";
 
 const OFF = { onlyLinked: false };
 const epic = (id: string, extra = {}) => bead(id, { issue_type: "epic", ...extra });
@@ -15,7 +15,11 @@ function box(width: number, height: number) {
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(height);
 }
 
-function show(graph = scopeGraph([epic("e"), task("a", "e"), task("b", "e", ["a"]), task("c", "e")], "e", OFF), selected = "") {
+function show(
+  graph = scopeGraph([epic("e"), task("a", "e"), task("b", "e", ["a"]), task("c", "e")], "e", OFF),
+  selected = "",
+  extra: { focused?: boolean; expanded?: boolean; onExitFocus?: () => void; onFocusNode?: (id: string) => void } = {},
+) {
   const choose = fakeChoose();
   const escape = vi.fn();
   render(
@@ -25,6 +29,7 @@ function show(graph = scopeGraph([epic("e"), task("a", "e"), task("b", "e", ["a"
       tabStop={selected || (graph.nodes[0]?.bead.id ?? "")}
       choose={choose}
       onEscape={escape}
+      {...extra}
     />,
   );
   return { ...choose, escape };
@@ -78,12 +83,12 @@ describe("GraphCanvas", () => {
     expect(zoom().getByText("80%")).toBeInTheDocument();
   });
 
-  it("REQ-UI-077 stays at 40% and at 200%", async () => {
+  it("REQ-UI-077 stays at 25% and at 200%", async () => {
     box(1, 1);
     show();
-    expect(zoom().getByText("40%")).toBeInTheDocument();
+    expect(zoom().getByText("25%")).toBeInTheDocument();
     await userEvent.click(zoom().getByRole("button", { name: "Zoom out" }));
-    expect(zoom().getByText("40%")).toBeInTheDocument();
+    expect(zoom().getByText("25%")).toBeInTheDocument();
     for (let i = 0; i < 20; i++) await userEvent.click(zoom().getByRole("button", { name: "Zoom in" }));
     expect(zoom().getByText("200%")).toBeInTheDocument();
   });
@@ -106,24 +111,31 @@ describe("GraphCanvas", () => {
     expect(fitWidth(500, 0)).toBe(1);
   });
 
-  it("REQ-UI-077 Fit a tall graph: a graph narrower than the canvas stays at 100% whatever its height", () => {
-    box(5000, 100);
+  it("REQ-UI-077 Fit: a graph smaller than the viewport stays at 100% and a short viewport fits it down", () => {
+    box(5000, 5000);
     show();
     expect(zoom().getByText("100%")).toBeInTheDocument();
+    cleanup();
+    box(5000, 100);
+    show();
+    expect(Number.parseInt(zoom().getByText(/%$/).textContent ?? "", 10)).toBeLessThan(100);
   });
 
-  it("REQ-UI-122 Wheel over the Graph view: the box is as tall as its graph, scrolls only sideways and a plain wheel is not prevented", () => {
-    box(5000, 100);
+  it("REQ-UI-122 Wheel over the Graph view: bounded interactive viewport lets plain wheel pass, Ctrl+wheel zooms, and Focus mode blurs unrelated nodes", () => {
+    box(5000, 5000);
     const g = scopeGraph([epic("e"), task("a", "e"), task("b", "e", ["a"]), task("c", "e")], "e", OFF);
-    show(g);
+    show(g, "b", { focused: true });
     const canvas = screen.getByTestId("graph-canvas");
-    for (const c of ["isolate", "overflow-x-auto", "overflow-y-hidden", "overscroll-x-contain"]) expect(canvas.classList.contains(c)).toBe(true);
-    for (const c of ["overflow-auto", "overscroll-contain"]) expect(canvas.classList.contains(c)).toBe(false);
-    expect(canvas.className).not.toContain("100dvh");
-    const height = Number.parseFloat(canvas.style.height);
-    expect(height).toBeGreaterThanOrEqual(place(g).height);
-    expect(height).toBeLessThan(place(g).height + 40);
+    expect(canvas).toHaveClass("isolate", "overflow-hidden");
     expect(fireEvent.wheel(canvas, { deltaY: 600 })).toBe(true);
+    expect(fireEvent.wheel(canvas, { deltaY: -100, ctrlKey: true })).toBe(false);
+    expect(zoom().getByText("110%")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Focus mode" })).toBeInTheDocument();
+    expect(node("b")).toHaveAttribute("data-focus-tone", "focused");
+    expect(node("b")).toHaveClass("ring-2");
+    expect(node("a")).toHaveAttribute("data-focus-tone", "related");
+    expect(node("c")).toHaveAttribute("data-focus-tone", "blur");
+    expect(node("c").className).toContain("blur-[2px]");
   });
 
   it("REQ-UI-122 Sideways: a horizontal wheel is not prevented, so the canvas moves and the page does not", () => {
