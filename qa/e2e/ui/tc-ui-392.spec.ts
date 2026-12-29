@@ -9,7 +9,7 @@ test('TC-UI-392: Jump palette finds a bead by title and opens it (REQ-UI-154)', 
   const b7 = bead('b-7', { title: 'Fix login redirect', ready: true });
   await stubApi(page, { projects: ['a', 'b'], beads: beadsOf({ a: [bead('a-1', { title: 'Build' })], b: [b7] }) });
   await stubBeadDetails(page, 'b', [beadDetail(b7)]);
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Search' });
 
   await ev.step('1. Open `/beads?project=a`', async () => {
     await page.goto('/beads?project=a');
@@ -17,9 +17,10 @@ test('TC-UI-392: Jump palette finds a bead by title and opens it (REQ-UI-154)', 
   });
   await ev.step('2. Press Ctrl+K', async () => {
     await page.keyboard.press('Control+k');
-    await expect(dialog.getByRole('textbox', { name: 'Search beads' })).toBeFocused();
+    await expect(dialog.getByRole('textbox', { name: 'Search objects' })).toBeFocused();
   });
-  await ev.step('3. Type `login`', async () => {
+  await ev.step('3. Switch to All projects and type `login`', async () => {
+    await dialog.getByRole('button', { name: 'All projects' }).click();
     await page.keyboard.type('login');
     const option = dialog.getByRole('option', { name: /b-7/ });
     await expect(option).toContainText('Fix login redirect');

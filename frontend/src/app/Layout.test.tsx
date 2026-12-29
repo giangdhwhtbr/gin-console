@@ -555,4 +555,32 @@ describe("Layout", () => {
       },
     );
   });
+
+  describe("Global top search bar", () => {
+    it("REQ-UI-154 renders a desktop top search bar and a mobile header search button that trigger JumpPalette", async () => {
+      const { subscribeJumpOpen } = await import("@/features/jump/trigger");
+      let opens = 0;
+      const stop = subscribeJumpOpen(() => {
+        opens += 1;
+      });
+      try {
+        open("/");
+        const searchRegion = screen.getByRole("search");
+        const desktopButton = within(searchRegion).getByRole("button", {
+          name: /Search beads, bugs, REQs, milestones…/,
+        });
+        await userEvent.click(desktopButton);
+        expect(opens).toBe(1);
+
+        expect(screen.getAllByRole("banner")).toHaveLength(1);
+        const banner = screen.getByRole("banner");
+        expect(banner).toHaveClass("h-12", "md:hidden");
+        await userEvent.click(within(banner).getByRole("button", { name: "Search" }));
+        expect(opens).toBe(2);
+      } finally {
+        stop();
+      }
+    });
+  });
 });
+

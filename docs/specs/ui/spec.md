@@ -3192,35 +3192,35 @@ WHILE the window is under 768px wide, the My work page SHALL show the beads of e
 - WHEN My work opens
 - THEN a table row shows it and there is no card
 
-### REQ-UI-154: Jump palette
-WHEN the user presses Ctrl+K or Cmd+K on any page after login, the frontend SHALL prevent the browser's own action and open a dialog labelled "Jump to a bead" whose search field has the focus, also while another field has the focus, and SHALL close it on Escape. The dialog SHALL list up to 20 beads of all configured projects whose directory exists (closed beads included, merge gates left out) whose id contains the typed text or whose title contains it, ignoring case, with an exact id first, then open beads before closed ones, then by id, each showing the id, the title, the state mark of REQ-UI-064 and the project; WHEN the text is empty it SHALL list none and say "Type an id or a title", and WHEN no bead matches it SHALL say "No beads match". ArrowDown and ArrowUp SHALL move the selection, Enter SHALL open the selected bead's page, and a click SHALL open the clicked bead's page. The first opening SHALL load the beads of every configured project whose directory exists, closed ones included, SHALL say "Loading beads…" until they answer, and SHALL keep them until "Refresh data" (REQ-UI-096); IF a project's beads request fails, THEN the dialog SHALL say "Could not load <project>" and still list the beads of the others.
+### REQ-UI-154: Global top search bar and spotlight
+The shell SHALL display a persistent search trigger at the top of every page after login: a slim sticky search bar inside a `search` landmark (`z-20`) above `<main>` on desktop (`md+`) showing the platform shortcut hint (`⌘K` or `Ctrl K`), and a `"Search"` icon button inside the mobile top header (`< md`). Clicking either trigger OR pressing Ctrl+K or Cmd+K on any page (preventing the browser's own action, even while another field has focus) SHALL open a centered `"Search"` spotlight dialog whose search input has focus, and SHALL close it on Escape. The spotlight SHALL default to the currently active project and provide a segmented scope toggle (`<current project>` | `All projects`) when more than one project is configured, lazily loading remaining projects with bounded concurrency only when `All projects` is chosen. It SHALL progressively index and search up to 25 results across Beads (excluding merge gates), Bugs, Milestones, Requirements (`REQ-*`), Test cases, Changes, and Mockups using multi-token case-insensitive matching across ID, title, and metadata (assignee, labels, capabilities, linked REQs/bugs), ranked by exact ID, then ID prefix, then open/active before closed/removed/archived, then primary ID/title match before metadata match, then current project before other projects, then natural ID order. Type filter chips (`All`, `Beads`, `Bugs`, `Milestones`, `REQs`, `Tests`, `Changes`, `Mockups`) SHALL show live match counts when a query is entered and SHALL allow empty-query browsing of up to 25 items of that category (open/active first, then closed/removed/archived) when a specific category chip is selected. ArrowDown and ArrowUp SHALL move selection, Enter or click SHALL close the spotlight, update the remembered project when crossing projects, and navigate to the object's canonical page (`/beads/<project>/<id>`, `/milestones/<project>/<id>`, `/requirements/matrix?project=<project>&req=<id>`, `/tests/<project>/<id>`, `/requirements/changes/<folder>?project=<project>`, or `/requirements/mockups?project=<project>&mockup=<capability>/<date>`). Loaded project data SHALL be cached until "Refresh data" (REQ-UI-096). Optional per-project sources (`requirements`, `changes`, `mockups`, `qa/cases`) SHALL degrade silently on error; IF a project's beads request or the project list fails, THEN the spotlight SHALL show `"Could not load <project>"` or `"Could not load projects"` while keeping all other healthy results usable.
 
-#### Scenario: Find by title and open
-- GIVEN projects `a` and `b` with a bead `b-7` titled "Fix login redirect" in `b`
-- WHEN the user presses Ctrl+K, types `login` and presses Enter with `b-7` selected
-- THEN the page of `b-7` at `/beads/b/b-7` opens and the dialog closes
+#### Scenario: Open from top bar or Ctrl+K and navigate by entity type
+- GIVEN project `alpha` with bead `a-1`, bug `a-2`, milestone `m-1`, requirement `REQ-AUTH-1`, test case `tc-login-1`, change `2026-12-20-login`, and mockup `login/2026-12-20`
+- WHEN the user clicks the top search bar (or presses Ctrl+K), searches each object, and presses Enter
+- THEN each navigates directly to its canonical route and closes the spotlight
 
-#### Scenario: Exact id first
-- GIVEN beads `a-1` titled "Build" and `a-10` titled "a-1 follow-up", both open
-- WHEN the user types `a-1`
-- THEN `a-1` is the first result
+#### Scenario: Current project default with lazy All projects toggle
+- GIVEN projects `alpha` (current) and `beta`
+- WHEN the user opens Search and types a query matching an item in `beta`
+- THEN `beta` is not fetched until the user switches scope to `All projects`, after which `beta`'s results appear with a `beta` badge
 
-#### Scenario: Open before closed
-- GIVEN closed bead `a-2` and open bead `a-3`, both with "cache" in their title
-- WHEN the user types `cache`
-- THEN `a-3` is listed before `a-2`
+#### Scenario: Exact id first and open before closed
+- GIVEN closed bead `x-1`, open bead `x-10`, and open bead `y-1` mentioning `x-1`
+- WHEN the user types `x-1`
+- THEN `x-1` ranks first, followed by `x-10`, then `y-1`
 
-#### Scenario: One project fails
-- GIVEN projects `a` and `b`, where the beads request of `b` fails
-- WHEN the user opens the palette and types an id of `a`
-- THEN the bead of `a` is listed and the dialog says "Could not load b"
+#### Scenario: Category chip browsing with empty query
+- GIVEN the spotlight is open with an empty query
+- WHEN the user clicks the `Bugs` or `Milestones` chip
+- THEN up to 25 items of that category (open/active first, then closed/removed/archived) are listed immediately
+
+#### Scenario: One project fails while optional sources degrade silently
+- GIVEN projects `alpha` (without `gin-qa`) and `beta` (whose beads request fails)
+- WHEN the user toggles `All projects` and searches for an item in `alpha`
+- THEN `alpha`'s item is listed, no error banner is shown for missing `gin-qa`, and the spotlight shows `"Could not load beta"`
 
 #### Scenario: Cached until Refresh
-- GIVEN the palette was opened once
-- WHEN the user opens it again and then presses "Refresh data" and opens it once more
-- THEN the second opening sends no beads requests and the third one sends them again
-
-#### Scenario: Escape and empty text
-- GIVEN the palette is open with no text typed
-- WHEN it is shown and then the user presses Escape
-- THEN it lists no beads, says "Type an id or a title", and closes
+- GIVEN the spotlight was opened once for `alpha`
+- WHEN the user reopens it, then clicks `"Refresh data"` and opens it once more
+- THEN the second opening reuses cached data and the third opening fetches fresh data

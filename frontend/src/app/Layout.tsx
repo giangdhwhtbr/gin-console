@@ -1,6 +1,7 @@
 import { Popover } from "@base-ui/react/popover";
-import { ChartColumn, Ellipsis, FileCheck, FlaskConical, Flag, House, ListChecks, LogOut, PanelLeftClose, PanelLeftOpen, TriangleAlert, UserCheck } from "lucide-react";
+import { ChartColumn, Ellipsis, FileCheck, FlaskConical, Flag, House, ListChecks, LogOut, PanelLeftClose, PanelLeftOpen, Search, TriangleAlert, UserCheck } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
+import { openJumpPalette } from "@/features/jump/trigger";
 import { useSections } from "@/features/reports/sectionStore";
 import { useRequirementSections } from "@/features/requirements/sectionStore";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,11 @@ function storedCollapsed(): boolean {
   }
 }
 
+function shortcutHint(): string {
+  if (typeof navigator === "undefined") return "Ctrl K";
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K";
+}
+
 /** Three beads on a thread, in the status colours: the only brand mark. */
 function Brand({ wordClass }: { wordClass?: string }) {
   return (
@@ -108,6 +114,7 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
   const setMoreOpen = (open: boolean) => setMoreOpenPath(open ? pathname : null);
   const moreActive = OVERFLOW_NAV.some((item) => item.current(place));
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const shortcut = shortcutHint();
   return (
     <div data-sidebar={wide ? "expanded" : "collapsed"} className="group/shell flex min-h-screen flex-col bg-background text-foreground md:flex-row">
       <a
@@ -124,6 +131,15 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
         <Brand wordClass="max-sm:sr-only" />
         <ProjectSwitcher variant="bar" />
         <div className="flex shrink-0">
+          <button
+            type="button"
+            onClick={openJumpPalette}
+            aria-label="Search"
+            title={`Search (${shortcut})`}
+            className={ICON_BUTTON}
+          >
+            <Search aria-hidden="true" className="size-5" />
+          </button>
           <RefreshButton onRefreshed={refreshed} />
           <ThemeToggle />
           {shown !== null && (
@@ -301,7 +317,27 @@ export function Layout({ children, onRefreshed }: { children: ReactNode; onRefre
           </div>
         )}
       </div>
-      <main id="main" tabIndex={-1} className="min-w-0 outline-none flex-1 p-4 pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:p-6">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div
+          role="search"
+          className="sticky top-0 z-20 hidden h-12 shrink-0 items-center border-b bg-card/95 px-6 backdrop-blur-sm md:flex"
+        >
+          <button
+            type="button"
+            onClick={openJumpPalette}
+            className="flex h-8 w-full max-w-xl cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 text-sm text-muted-foreground transition-colors hover:border-ring/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Search aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate text-left">Search beads, bugs, REQs, milestones…</span>
+            <kbd className="shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+              {shortcut}
+            </kbd>
+          </button>
+        </div>
+        <main id="main" tabIndex={-1} className="min-w-0 outline-none flex-1 p-4 pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:p-6">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

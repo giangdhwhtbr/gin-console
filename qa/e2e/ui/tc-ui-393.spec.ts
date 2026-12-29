@@ -13,14 +13,14 @@ test('TC-UI-393: Jump palette orders exact id and open beads first (REQ-UI-154)'
       bead('a-3', { title: 'Clear the cache' }),
     ],
   });
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Search' });
   const options = dialog.getByRole('option');
 
   await ev.step('1. Open `/beads?project=P` and press Ctrl+K', async () => {
     await page.goto('/beads?project=P');
     await expect(page.getByRole('heading', { name: 'Beads', level: 1 })).toBeVisible();
     await page.keyboard.press('Control+k');
-    await expect(dialog.getByText('Type an id or a title')).toBeVisible();
+    await expect(dialog.getByText(/Type an ID, title, assignee, or capability/)).toBeVisible();
   });
   await ev.step('2. Type `a-1`', async () => {
     await page.keyboard.type('a-1');
@@ -29,7 +29,7 @@ test('TC-UI-393: Jump palette orders exact id and open beads first (REQ-UI-154)'
     await expect(options.nth(1)).toContainText('a-1 follow-up');
   });
   await ev.step('3. Clear the text and type `cache`', async () => {
-    await dialog.getByRole('textbox', { name: 'Search beads' }).fill('cache');
+    await dialog.getByRole('textbox', { name: 'Search objects' }).fill('cache');
     await expect(options).toHaveCount(2);
     await expect(options.first()).toContainText('Clear the cache');
     await expect(options.nth(1)).toContainText('Warm the cache');

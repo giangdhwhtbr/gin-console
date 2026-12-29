@@ -84,7 +84,7 @@ describe("App routing", () => {
     expect(window.location.pathname).toBe("/milestones");
   });
 
-  it("REQ-UI-154 the jump palette opens from any page and Refresh data makes it load again", async () => {
+  it("REQ-UI-154 the global search opens from the top bar or Ctrl+K on any page and Refresh data makes it load again", async () => {
     window.history.replaceState(null, "", "/milestones");
     const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>((url) =>
       Promise.resolve(json(url === "/api/projects/beads" || url.startsWith("/api/beads") ? [] : [])),
@@ -93,11 +93,9 @@ describe("App routing", () => {
     render(<App />);
     await screen.findByText(/no projects configured/i);
     const loads = () => fetchMock.mock.calls.filter(([url]) => url === "/api/projects/beads").length;
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
-    });
-    expect(await screen.findByRole("dialog", { name: "Jump to a bead" })).toBeTruthy();
-    await screen.findByText("Type an id or a title");
+    await userEvent.click(within(screen.getByRole("search")).getByRole("button"));
+    expect(await screen.findByRole("dialog", { name: "Search" })).toBeTruthy();
+    await screen.findByText(/Type an ID, title, assignee, or capability/);
     const afterFirst = loads();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -108,7 +106,7 @@ describe("App routing", () => {
     act(() => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
     });
-    await screen.findByText("Type an id or a title");
+    await screen.findByText(/Type an ID, title, assignee, or capability/);
     expect(loads()).toBeGreaterThan(afterRefresh);
     expect(afterRefresh).toBeGreaterThanOrEqual(afterFirst);
   });
@@ -131,7 +129,7 @@ describe("App routing", () => {
       });
     await userEvent.click(screen.getAllByRole("button", { name: "Refresh data" })[0]);
     ctrlK();
-    expect(await screen.findByRole("dialog", { name: "Jump to a bead" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Search" })).toBeTruthy();
     await act(async () => {
       finish();
       await pending;
@@ -140,7 +138,7 @@ describe("App routing", () => {
     const loads = () => fetchMock.mock.calls.filter(([url]) => url === "/api/projects/beads").length;
     const before = loads();
     ctrlK();
-    await screen.findByText("Type an id or a title");
+    await screen.findByText(/Type an ID, title, assignee, or capability/);
     expect(loads() - before).toBe(1);
     expect(keys.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
     keys.mockRestore();

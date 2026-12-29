@@ -1,6 +1,6 @@
 # Jump palette
 
-How Ctrl+K or Cmd+K finds a bead of any project by id or title (REQ-UI-154).
+How the top search bar or Ctrl+K / Cmd+K finds objects in the current project or across all projects (REQ-UI-154).
 
 Use case: jump-to-a-bead
 
@@ -8,35 +8,35 @@ Use case: jump-to-a-bead
 flowchart TD
   subgraph user[Developer]
     start((Start))
-    key[Press Ctrl+K or Cmd+K]
-    type[Type an id or part of a title]
-    pick[Press Enter on a result or click it]
-    escape[Press Escape]
+    key["Click Search bar or press Ctrl+K / Cmd+K"]
+    type["Type query, pick category chip, or toggle All projects"]
+    pick["Press Enter on a result or click it"]
+    escape["Press Escape"]
   end
   subgraph console[Console]
-    cached{Beads kept from an earlier opening?}
-    load[Load the beads of every configured project]
-    part[Say Could not load the failed project, keep the beads of the others]
-    open[Show the dialog with the search field focused]
-    text{Any text typed?}
-    hint[Say Type an id or a title]
-    find{Any bead matches?}
-    none[Say No beads match]
-    list[List up to 20 beads: exact id, open, then closed]
-    go[Open the bead page]
+    cached{"Active scope projects already cached?"}
+    load["Progressively load project objects (lazy batch for All projects)"]
+    part["Show Could not load project alert; optional sources degrade silently"]
+    open["Show Search dialog with Search objects input focused"]
+    text{"Query typed or category chip picked?"}
+    hint["Show empty-query hint"]
+    find{"Any object matches?"}
+    none["Show No matches found (with Search all projects in single-project scope)"]
+    list["List up to 25 objects ranked per REQ-UI-154"]
+    go["Update active project if needed and open canonical page"]
     done(((End)))
   end
   start --> key
   key --> cached
   cached -->|1a yes| open
   cached -->|1 no| load
-  load -->|2 all loaded| open
-  load -->|2e a project failed| part
+  load -->|2 loaded| open
+  load -->|2e beads failed| part
   part --> open
   open --> text
-  text -->|3a empty| hint
+  text -->|3a empty + All| hint
   hint --> type
-  text -->|3 typed| type
+  text -->|3 query or chip| type
   type --> find
   find -->|4a none| none
   none --> type

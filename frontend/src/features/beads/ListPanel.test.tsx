@@ -111,7 +111,13 @@ describe("ListPanel", () => {
 
     expect(await screen.findByRole("tree")).toBeInTheDocument();
     const panel = screen.getByRole("complementary", { name: "Bead details" });
-    expect(panel).toHaveClass("lg:sticky", "lg:max-h-[calc(100dvh-3rem)]", "lg:overflow-y-auto", "lg:overscroll-contain");
+    expect(panel).toHaveClass(
+      "lg:sticky",
+      "lg:top-[4.5rem]",
+      "lg:max-h-[calc(100dvh-6rem)]",
+      "lg:overflow-y-auto",
+      "lg:overscroll-contain",
+    );
     expect(panel).toHaveAttribute("tabindex", "0");
   });
 

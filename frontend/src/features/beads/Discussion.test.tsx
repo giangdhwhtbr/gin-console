@@ -176,7 +176,13 @@ describe("Discussion", () => {
   it("REQ-UI-078 the discussion column stays in view and scrolls by itself", async () => {
     await open(2);
     const column = screen.getByRole("tabpanel", { name: "Discussion (2)" });
-    expect(column).toHaveClass("lg:sticky", "lg:max-h-[calc(100dvh-3rem)]", "lg:overflow-y-auto", "lg:overscroll-contain");
+    expect(column).toHaveClass(
+      "lg:sticky",
+      "lg:top-[4.5rem]",
+      "lg:max-h-[calc(100dvh-6rem)]",
+      "lg:overflow-y-auto",
+      "lg:overscroll-contain",
+    );
     expect(column).toHaveAttribute("tabindex", "0");
   });
 
