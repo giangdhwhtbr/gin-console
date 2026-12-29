@@ -373,9 +373,9 @@ describe("BeadsPage", () => {
     expect(await screen.findByRole("button", { name: /^e-a/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^e-b/ })).toBeInTheDocument();
     expect(screen.getByText("2 of 2")).toBeInTheDocument();
-    // only the scope breadcrumb names m2, no node does
-    expect(screen.getAllByRole("button", { name: /^m2/ })).toHaveLength(1);
-    expect(within(screen.getByRole("navigation", { name: "Graph scope" })).getByRole("button", { name: "m2" })).toBeInTheDocument();
+    // only the scope breadcrumb names the milestone, no node does
+    expect(screen.queryByRole("button", { name: /^m2/ })).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Graph scope" })).getByRole("button", { name: "Title m2" })).toBeInTheDocument();
   });
 
   it("REQ-UI-106 a closed Graph panel (select=none) does not open a panel in List", async () => {
@@ -861,6 +861,26 @@ describe("BeadsPage", () => {
       expect(screen.getByText("Task two")).toBeInTheDocument();
       expect(screen.queryByText("Epic three")).toBeNull();
       expect(screen.queryByText("Epic loose")).toBeNull();
+    });
+
+    it("collapse and expand work while the default active milestone is in effect", async () => {
+      withMilestones("m2");
+      const user = userEvent.setup();
+      render(<BeadsPage />);
+      await screen.findByText("Epic two");
+      expect(screen.getByText("Task two")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Collapse e-2" }));
+      expect(screen.queryByText("Task two")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "Expand e-2" }));
+      expect(screen.getByText("Task two")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Collapse all" }));
+      expect(screen.queryByText("Task two")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "Expand all" }));
+      expect(screen.getByText("Task two")).toBeInTheDocument();
     });
 
     it("REQ-UI-024 nothing matches in the current milestone: the list names it and offers the other milestones", async () => {

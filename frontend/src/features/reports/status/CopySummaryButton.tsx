@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { copyToClipboard } from "@/lib/clipboard";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -12,13 +13,7 @@ export function CopySummaryButton({ buildText }: { buildText: () => string }) {
     return () => clearTimeout(timer);
   }, [state]);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(buildText());
-      setState("copied");
-    } catch {
-      // no clipboard (insecure context) or permission denied
-      setState("failed");
-    }
+    setState((await copyToClipboard(buildText())) ? "copied" : "failed");
   };
   return (
     <span className="flex flex-none items-center gap-2">

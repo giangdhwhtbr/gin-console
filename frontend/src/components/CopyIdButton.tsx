@@ -1,5 +1,6 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useState, type MouseEvent } from "react";
+import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
 
 /** Copies a bead or milestone id to the clipboard, stopping click propagation so it works inside selectable rows/cards. */
@@ -14,17 +15,13 @@ export function CopyIdButton({ id, className, tabIndex }: { id: string; classNam
 
   const onClick = async (event: MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(id);
-      setCopied(true);
-    } catch {
-      // no clipboard (insecure context) or permission denied: the id remains selectable on screen
-    }
+    if (await copyToClipboard(id)) setCopied(true);
   };
 
   return (
     <button
       type="button"
+      data-no-choose
       tabIndex={tabIndex}
       onClick={(event) => void onClick(event)}
       aria-label={copied ? `Copied ${id}` : `Copy id ${id}`}

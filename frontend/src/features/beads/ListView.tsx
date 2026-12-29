@@ -1,3 +1,4 @@
+import { ChevronsDownUp, ChevronsUpDown } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useEmail } from "@/app/identity";
 import { Button } from "@/components/ui/button";
@@ -50,12 +51,46 @@ export function ListView({
   const keep = filtering
     ? keepSet(index, new Set(filterBeads(beads, { ...resolveMe(filters, email), closed: filters.closed || closedMilestone }, milestone).map((b) => b.id)))
     : null;
-  // a branch is open when the user opened it, when it leads to a match, or when it holds the selection
-  const shownOpen = new Set<string>([
-    ...open,
+  const filterKey = JSON.stringify([
+    project,
+    filters.q.trim(),
+    filters.status,
+    filters.priority,
+    filters.label,
+    filters.type,
+    filters.kind,
+    filters.capability,
+    filters.assignee,
+    filters.sprint,
+    milestone,
+  ]);
+  const [collapseState, setCollapseState] = useState<{
+    filterKey: string;
+    select: string;
+    ids: ReadonlySet<string>;
+  }>({ filterKey, select: filters.select, ids: new Set() });
+
+  // Reset user collapses when a new search/filter applies (REQ-UI-043) and clear ancestors of a newly selected bead (REQ-UI-045),
+  // while still letting the user collapse any branch or "Collapse all" even when a milestone or filter is active.
+  const collapsed: ReadonlySet<string> = (() => {
+    if (collapseState.filterKey !== filterKey) return new Set<string>();
+    if (collapseState.select !== filters.select && filters.select !== "") {
+      const next = new Set(collapseState.ids);
+      for (const ancestor of ancestorsOf(index, filters.select)) next.delete(ancestor);
+      return next;
+    }
+    return collapseState.ids;
+  })();
+
+  // a branch is open when the user opened it, or when it leads to a match / selection unless the user collapsed it
+  const autoOpen = new Set<string>([
     ...(keep ?? []),
     ...(filters.select === "" ? [] : ancestorsOf(index, filters.select)),
   ]);
+  const shownOpen = new Set<string>([...open]);
+  for (const id of autoOpen) {
+    if (!collapsed.has(id)) shownOpen.add(id);
+  }
   const { rows, omitted, walkLimited } = treeRows(index, shownOpen, keep);
   const tabStop = rows.find((r) => r.bead.id === filters.select)?.key ?? rows[0]?.key;
 
@@ -64,10 +99,25 @@ export function ListView({
     rememberOpen(project, [...next]);
   };
   const toggle = (id: string, value: boolean) => {
-    const next = new Set(open);
-    if (value) next.add(id);
-    else next.delete(id);
-    remember(next);
+    const nextOpen = new Set(open);
+    const nextCollapsed = new Set(collapsed);
+    if (value) {
+      nextOpen.add(id);
+      nextCollapsed.delete(id);
+    } else {
+      nextOpen.delete(id);
+      nextCollapsed.add(id);
+    }
+    remember(nextOpen);
+    setCollapseState({ filterKey, select: filters.select, ids: nextCollapsed });
+  };
+  const expandAll = () => {
+    remember(allBranches(index));
+    setCollapseState({ filterKey, select: filters.select, ids: new Set() });
+  };
+  const collapseAll = () => {
+    remember(new Set());
+    setCollapseState({ filterKey, select: filters.select, ids: allBranches(index) });
   };
   const choose = useChoose({ project, selected: filters.select, select: (id) => onChange({ ...filters, select: id }) });
 
@@ -88,10 +138,12 @@ export function ListView({
     <div className={cn("grid gap-4", filters.select !== "" && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
       <div className="@container flex min-w-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" className="touch-hit" onClick={() => remember(allBranches(index))}>
+          <Button size="sm" variant="outline" className="touch-hit" onClick={expandAll}>
+            <ChevronsUpDown aria-hidden />
             Expand all
           </Button>
-          <Button size="sm" variant="outline" className="touch-hit" onClick={() => remember(new Set())}>
+          <Button size="sm" variant="outline" className="touch-hit" onClick={collapseAll}>
+            <ChevronsDownUp aria-hidden />
             Collapse all
           </Button>
         </div>
@@ -101,14 +153,14 @@ export function ListView({
           <div className="@container min-w-0 overflow-hidden rounded-lg border border-border bg-card">
             <div
               aria-hidden
-              className={cn("hidden gap-x-3 border-b border-border bg-muted/50 px-3 py-2.5 text-xs font-semibold text-muted-foreground @2xl:grid", COLUMNS)}
+              className={cn("hidden gap-x-2.5 border-b border-border bg-muted/50 px-3 py-2 text-xs font-semibold text-muted-foreground @2xl:grid", COLUMNS)}
             >
               <span>Title</span>
               <span>State</span>
               <span>Type</span>
               <span>P</span>
               <span>Activity</span>
-              <span className="hidden @4xl:block">Assignee</span>
+              <span>Assignee</span>
               <span className="hidden @4xl:block">Updated</span>
             </div>
             <ul

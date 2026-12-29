@@ -34,11 +34,10 @@ describe("ListView", () => {
     expect(within(row).getByRole("button", { name: `Expand ${id}` })).toBeInTheDocument();
     const shown = within(row).getByText(id);
     expect(shown).toHaveAttribute("title", id);
-    expect(shown).toHaveClass("min-w-0", "truncate", "@2xl:overflow-visible", "@2xl:text-clip");
-    expect(shown.parentElement).toHaveClass("min-w-0", "shrink", "@2xl:shrink-0");
-    // under 42rem the first block stays on one line and the id gives way (two-line rows, REQ-UI-044); from 42rem it wraps instead of clipping
-    expect(shown.parentElement?.parentElement).toHaveClass("flex-nowrap", "@2xl:flex-wrap");
-    expect(within(row).getByText("Payments migration").parentElement).toHaveClass("min-w-32", "@2xl:min-w-[max(8rem,50%)]", "flex-1", "truncate");
+    expect(shown).toHaveClass("min-w-0", "truncate");
+    expect(shown.parentElement).toHaveClass("min-w-0", "shrink");
+    // the title owns the full primary line while the id and metadata sit cleanly below it
+    expect(within(row).getByText("Payments migration").parentElement).toHaveClass("min-w-32", "truncate");
     // the strand gives way to the title when the title cell is narrow
     const strand = within(row).getByRole("img", { name: /of 1 tracks/ });
     expect(strand.parentElement).toHaveClass("hidden", "@xl:flex");
@@ -536,14 +535,16 @@ describe("ListView", () => {
     expect(window.location.pathname).toBe("/beads/alpha/t-1");
   });
 
-  it("REQ-UI-044 the columns follow the width of the list, not of the window", async () => {
+  it("REQ-UI-044 the columns follow the width of the list and keep assignee visible at every width", async () => {
     window.history.replaceState(null, "", "/beads?project=alpha");
     stubBeads(() => json([bead("t-1", { title: "Task One", assignee: "alice" })]));
     render(<BeadsPage />);
     const row = await screen.findByRole("treeitem");
     expect(row.parentElement?.parentElement).toHaveClass("@container");
-    expect(row).toHaveClass("@2xl:grid-cols-[minmax(0,1fr)_7.5rem_5.5rem_2.5rem_6rem]");
-    expect(within(row).getByText("alice")).toHaveClass("hidden", "@4xl:block");
+    expect(row).toHaveClass("@2xl:grid-cols-[minmax(0,1fr)_6.25rem_2.75rem_2rem_4.25rem_6.5rem]");
+    const assignee = within(row).getByText("alice");
+    expect(assignee).toHaveClass("block", "truncate");
+    expect(assignee).not.toHaveClass("hidden");
     expect(within(row).getByRole("link", { name: "Task One" }).closest("div")).toHaveClass("overflow-hidden");
   });
 
@@ -601,7 +602,7 @@ describe("ListView", () => {
     expect(chip).toHaveClass("shrink-0");
     expect(chip).not.toHaveClass("hidden");
     expect(chip?.parentElement).not.toHaveClass("hidden");
-    expect(within(row).getByText("Tech epic").parentElement).toHaveClass("min-w-32", "@2xl:min-w-[max(8rem,50%)]", "flex-1", "truncate");
+    expect(within(row).getByText("Tech epic").parentElement).toHaveClass("min-w-32", "truncate");
     expect(within(within(tree).getByRole("treeitem", { name: /Sized epic/ })).getByText("high")).toBeInTheDocument();
   });
 
@@ -640,6 +641,72 @@ describe("ListView", () => {
     expect(within(within(tree).getByRole("treeitem", { name: /Zero/ })).getByText("P0")).toHaveClass("font-semibold", "text-foreground");
     expect(within(within(tree).getByRole("treeitem", { name: /One/ })).getByText("P1")).toHaveClass("font-semibold", "text-foreground");
     expect(within(within(tree).getByRole("treeitem", { name: /Two/ })).getByText("P2")).toHaveClass("text-muted-foreground");
+  });
+
+  it("collapse and expand work while a filter, milestone, or child selection is active", async () => {
+    window.history.replaceState(null, "", "/beads?project=alpha&view=list&q=Task");
+    stubBeads(() =>
+      json([
+        bead("e-1", { issue_type: "epic", title: "Epic One" }),
+        bead("t-1", { parent: "e-1", title: "Task One" }),
+        bead("e-2", { issue_type: "epic", title: "Epic Two" }),
+        bead("t-2", { parent: "e-2", title: "Task Two" }),
+      ]),
+    );
+    const user = userEvent.setup();
+    render(<BeadsPage />);
+    const tree = await screen.findByRole("tree");
+
+    // matching branches auto-open when filtered
+    expect(within(tree).getByRole("treeitem", { name: /t-1/ })).toBeInTheDocument();
+    expect(within(tree).getByRole("treeitem", { name: /t-2/ })).toBeInTheDocument();
+
+    // collapsing a single branch works even though the filter is active
+    await user.click(within(tree).getByRole("button", { name: "Collapse e-1" }));
+    expect(within(tree).queryByRole("treeitem", { name: /t-1/ })).toBeNull();
+    expect(within(tree).getByRole("treeitem", { name: /t-2/ })).toBeInTheDocument();
+
+    // expanding it back works
+    await user.click(within(tree).getByRole("button", { name: "Expand e-1" }));
+    expect(within(tree).getByRole("treeitem", { name: /t-1/ })).toBeInTheDocument();
+
+    // Collapse all collapses every branch even while a child is selected
+    await user.click(within(tree).getByRole("treeitem", { name: /t-1/ }));
+    expect(window.location.search).toContain("select=t-1");
+    await user.click(screen.getByRole("button", { name: "Collapse all" }));
+    expect(within(tree).queryByRole("treeitem", { name: /t-1/ })).toBeNull();
+    expect(within(tree).queryByRole("treeitem", { name: /t-2/ })).toBeNull();
+
+    // Expand all opens every branch again
+    await user.click(screen.getByRole("button", { name: "Expand all" }));
+    expect(within(tree).getByRole("treeitem", { name: /t-1/ })).toBeInTheDocument();
+    expect(within(tree).getByRole("treeitem", { name: /t-2/ })).toBeInTheDocument();
+  });
+
+  it("clicking Copy or Expand right after selecting a row is not swallowed as a double click", async () => {
+    window.history.replaceState(null, "", "/beads?project=alpha&view=list");
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    stubBeads(() =>
+      json([
+        bead("e-1", { issue_type: "epic", title: "Epic One" }),
+        bead("t-1", { parent: "e-1", title: "Task One" }),
+      ]),
+    );
+    render(<BeadsPage />);
+    const row = await screen.findByRole("treeitem", { name: /Epic One/ });
+
+    // click row (detail 1), then immediately click Copy button with detail 2 + dblclick
+    fireEvent.click(within(row).getByText("e-1"), { detail: 1 });
+    expect(window.location.search).toContain("select=e-1");
+    const copyBtn = within(row).getByRole("button", { name: "Copy id e-1" });
+    await act(async () => {
+      fireEvent.click(copyBtn, { detail: 2 });
+      fireEvent.dblClick(copyBtn);
+      await Promise.resolve();
+    });
+    expect(writeText).toHaveBeenCalledWith("e-1");
+    expect(window.location.pathname).toBe("/beads");
   });
 
   it("REQ-UI-140 List row without chips: priority, type, kind, size, labels and Prep carry no badge", async () => {

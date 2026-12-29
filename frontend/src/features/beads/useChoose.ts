@@ -30,9 +30,12 @@ export function useChoose({ project, selected, select }: { project: string; sele
   const open = useCallback((id: string) => navigate(`/beads/${enc(project)}/${enc(id)}`), [project]);
   const last = useRef<{ id: string; at: number } | null>(null);
   useEffect(() => {
+    const fromButton = (event: MouseEvent) =>
+      event.target instanceof Element && event.target.closest("[data-no-choose], [data-canvas-ui]") !== null;
     // REQ-UI-147 Double click: the first click may open the panel and move the item, so the second click can land
     // on another element; the double click opens the item the first click chose, wherever the second one landed.
     const onDouble = (event: MouseEvent) => {
+      if (fromButton(event)) return;
       const first = last.current;
       last.current = null;
       if (first === null || Date.now() - first.at > DOUBLE_CLICK_MS) return;
@@ -42,6 +45,7 @@ export function useChoose({ project, selected, select }: { project: string; sele
     // the second click of that double click lands first: it must not select, or follow the link of, what it landed on
     // (keyboard clicks have `detail` 0 and pass)
     const onSecond = (event: MouseEvent) => {
+      if (fromButton(event)) return;
       const first = last.current;
       if (event.detail < 2 || first === null || Date.now() - first.at > DOUBLE_CLICK_MS) return;
       event.stopPropagation();

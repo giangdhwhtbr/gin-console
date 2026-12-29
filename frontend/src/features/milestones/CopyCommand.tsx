@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { copyToClipboard } from "@/lib/clipboard";
 
 /** A command shown in full, with a Copy button that reads "Copied" for 2 s. */
 export function CopyCommand({ command }: { command: string }) {
@@ -10,12 +11,7 @@ export function CopyCommand({ command }: { command: string }) {
     return () => clearTimeout(timer);
   }, [copied]);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopied(true);
-    } catch {
-      // no clipboard (insecure context) or permission denied: the command stays on screen to select
-    }
+    if (await copyToClipboard(command)) setCopied(true);
   };
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2">
