@@ -18,12 +18,12 @@
 ## Requirements
 
 ### REQ-QA-001: Case list
-WHEN a client requests `GET /api/qa/cases?project=<name>`, the server SHALL run `gin-qa cases export --format json` in the project's directory and SHALL return `cases`, one row per case sorted by `id`, each with `id`, `title`, `capability`, `type`, `priority`, `result`, `effective_result`, `reqs` (the `id` of each entry of its `reqs`), `bug` (the case's `bug`, or `null` when it is empty) and `file`, and without its steps; and `counts`: `by_capability` and `by_type`, each a list of rows sorted by name, with `name` and the number of cases per effective result in `passed`, `failed`, `blocked`, `not_run`, `outdated` and `other` (any other value), and `total`. The server SHALL ignore keys of the export it does not use.
+WHEN a client requests `GET /api/qa/cases?project=<name>`, the server SHALL run `gin-qa cases export --format json` in the project's directory (running the cached `gin specs trace` concurrently on cold cache per REQ-QA-020) and SHALL return `cases`, one row per case sorted by `id`, each with `id`, `title`, `capability`, `type`, `priority`, `result`, `effective_result`, `reqs` (the `id` of each entry of its `reqs`), `bug` (the case's `bug`, or `null` when it is empty), `file`, and the traceability fields `milestones`, `epics`, `beads`, and `assignees` of REQ-QA-020, without its steps; `counts`: `by_capability`, `by_type`, and `by_milestone` (with `id` or `null` for `"No milestone"`), each a list of rows sorted by name, with `name` and the number of cases per effective result in `passed`, `failed`, `blocked`, `not_run`, `outdated` and `other` (any other value), and `total`; and `trace_unavailable` (`bool`). The server SHALL ignore keys of the export it does not use.
 
-#### Scenario: Rows and counts
-- GIVEN project `alpha` whose export holds `TC-UI-002` (ui, e2e, `passed`), `TC-UI-001` (ui, api, `outdated`, result `passed`) and `TC-BEADS-001` (beads, e2e, `not run`)
+#### Scenario: Rows, traceability, and counts
+- GIVEN project `alpha` whose export holds `TC-UI-002` (ui, e2e, `passed`), `TC-UI-001` (ui, api, `outdated`, result `passed`, linked to milestone `m-1` "Release 1") and `TC-BEADS-001` (beads, e2e, `not run`, unlinked)
 - WHEN a client requests `/api/qa/cases?project=alpha`
-- THEN `cases` lists `TC-BEADS-001`, `TC-UI-001` and `TC-UI-002`, `TC-UI-001` has `result` `passed` and `effective_result` `outdated`, `by_capability` is `beads` (`not_run` 1, `total` 1) then `ui` (`passed` 1, `outdated` 1, `total` 2), and `by_type` is `api` (`outdated` 1) then `e2e` (`passed` 1, `not_run` 1)
+- THEN `cases` lists `TC-BEADS-001`, `TC-UI-001` and `TC-UI-002`, `TC-UI-001` has `result` `passed`, `effective_result` `outdated`, and `milestones` containing `m-1`, `by_capability` is `beads` (`not_run` 1, `total` 1) then `ui` (`passed` 1, `outdated` 1, `total` 2), `by_type` is `api` (`outdated` 1) then `e2e` (`passed` 1, `not_run` 1), and `by_milestone` includes `"Release 1"` and `"No milestone"`
 
 #### Scenario: Unknown result and new keys
 - GIVEN an export whose case `TC-UI-003` has `effective_result` `skipped` and a key `flaky` the console does not know
@@ -74,12 +74,12 @@ The server SHALL keep the answer of `gin-qa cases export` for 60 seconds per pro
 - THEN the export runs again
 
 ### REQ-QA-004: Case detail
-WHEN a client requests `GET /api/qa/cases/{project}/{id}`, the server SHALL return the case with the fields of REQ-QA-001 plus `preconditions`, `steps` and `expected` as the export lists them, `bug` as `null` when the case has none, else `id` and, when that bead is in the project's export snapshot (REQ-BEADS-012), its `title`, `status` and `priority`, and `latest_run` and `latest_run_reason` (REQ-QA-005); and SHALL respond 404 when the project or the case does not exist.
+WHEN a client requests `GET /api/qa/cases/{project}/{id}`, the server SHALL return the case with the fields of REQ-QA-001 (including its `milestones`, `epics`, `beads`, `assignees`, and `trace_unavailable` per REQ-QA-020) plus `preconditions`, `steps` and `expected` as the export lists them, `bug` as `null` when the case has none, else `id` and, when that bead is in the project's export snapshot (REQ-BEADS-012), its `title`, `status` and `priority`, and `latest_run` and `latest_run_reason` (REQ-QA-005); and SHALL respond 404 when the project or the case does not exist.
 
-#### Scenario: Failed case with its bug
-- GIVEN case `TC-UI-115` with effective result `failed` and `bug` `gin-console-3kd`, an open P1 bead of the project
+#### Scenario: Failed case with bug and traceability
+- GIVEN case `TC-UI-115` with effective result `failed`, `bug` `gin-console-3kd` (an open P1 bead), and `REQ-UI-010` linked to epic `e-1` under milestone `m-1`
 - WHEN a client requests `/api/qa/cases/alpha/TC-UI-115`
-- THEN `bug` is `{id: "gin-console-3kd", title: …, status: "open", priority: 1}` with the steps and expected results of the case
+- THEN `bug` is `{id: "gin-console-3kd", title: …, status: "open", priority: 1}`, `milestones` includes `m-1`, `epics` includes `e-1`, and the steps and expected results of the case are returned
 
 #### Scenario: Bug not in the snapshot
 - GIVEN case `TC-UI-116` whose `bug` names a bead the project does not have
@@ -186,17 +186,17 @@ WHEN a client requests `GET /api/qa/readiness/{project}/{milestone}`, the server
 - THEN the response is 404
 
 ### REQ-QA-010: Tests page
-The frontend SHALL offer a Tests page at `/tests?project=<name>` that shows, for the current project (REQ-UI-124), a table of cases per capability and one per type, each row with the counts of REQ-QA-001 by effective result and its total, and below them the cases, each with its id and title linking to its case page, its type, its priority, its effective result, "Last recorded: <result>" when `result` differs, and its bug linking to the bead page when the effective result is `failed`. It SHALL filter the cases by capability, type, effective result and a search on id and title, kept in the URL as `capability`, `type`, `result` and `q`, and activating a count in a table SHALL set the filters of its row and column. Neither table SHALL make the page scroll sideways at 390px.
+The frontend SHALL offer a Tests page at `/tests?project=<name>` that shows, for the current project (REQ-UI-124), a clickable status KPI strip (`Total`, `Passed`, `Failed`, `Blocked`, `Outdated`, `Not run`) with semantic colors and pass-rate percentage, a collapsible tabbed breakdown (`By capability`, `By type`, `By milestone`) whose non-zero counts activate the corresponding group and result filters, a filter bar for `capability`, `type`, `result`, `milestone`, `assignee`, and a search `q` matching id, title, milestone, bead, or assignee kept in the URL as `capability`, `type`, `result`, `milestone`, `assignee`, and `q`, and a structured cases table (stacked cards below desktop width) showing each case's id and title linking to its case page, semantic result badge (with `"Last recorded: <result>"` when `result` differs) and bug link when `effective_result` is `failed`, type and priority badges, milestone link(s), and linked bead/assignee chip(s) (`+N` when multiple). WHEN `trace_unavailable` is true, the page SHALL display a non-blocking notice while keeping all cases visible. All typography SHALL follow REQ-UI-137 and REQ-UI-139, and the page SHALL NOT scroll sideways at 390px.
 
-#### Scenario: Counts and list
+#### Scenario: KPI strip, breakdown, and traceability table
 - GIVEN project `alpha` with the cases of REQ-QA-001
 - WHEN the user opens `/tests?project=alpha`
-- THEN the capability table shows `beads` and `ui` with their counts, and the list shows the three cases with `TC-UI-001` reading "outdated" and "Last recorded: passed"
+- THEN the status KPI strip shows totals for all effective results, the cases table renders `TC-UI-001` with a semantic `outdated` badge, `"Last recorded: passed"`, and its milestone link to `/milestones/alpha/m-1`, and activating the `Failed` KPI card sets `result=failed` in the URL
 
-#### Scenario: Count as filter
+#### Scenario: Breakdown count and milestone/assignee filters
 - GIVEN the Tests page of `alpha`
-- WHEN the user activates the `outdated` count of `ui`
-- THEN the URL holds `capability=ui&result=outdated` and the list shows `TC-UI-001` only
+- WHEN the user expands the Breakdown section, activates the `outdated` count of `ui`, or picks `milestone=m-1` and `assignee=alice`
+- THEN the URL reflects the active filters (`capability=ui&result=outdated` or `milestone=m-1&assignee=alice`) and only matching cases appear
 
 #### Scenario: Failed with bug
 - GIVEN case `TC-UI-115` failed with `bug` `gin-console-3kd` and case `TC-UI-116` passed with `bug` `gin-console-4aa`
@@ -204,17 +204,17 @@ The frontend SHALL offer a Tests page at `/tests?project=<name>` that shows, for
 - THEN `TC-UI-115` is listed with a link to `/beads/alpha/gin-console-3kd`, and `TC-UI-116` is not listed
 
 ### REQ-QA-011: Case page
-The frontend SHALL show a case at `/tests/<project>/<id>` with its id, title, capability, type, priority and effective result, its requirements linking to their details in the traceability matrix (REQ-REQUIREMENTS-015), its preconditions, steps and expected results, its bug with id, title, status and `P<n>` linking to the bead page, and a "Latest run" section: the run's folder, start time, status and error, and each step with its number, title, status, error and, when `screenshot` is true, a thumbnail from REQ-QA-006 that opens a lightbox working as REQ-BEADS-030 says over the run's screenshots, with the step's number and title as caption; WHEN `latest_run` is `null`, the section SHALL read "No run recorded" for `no_run`, "Run folder is not on this host" for `not_on_host` and "Run files cannot be read" for `invalid`.
+The frontend SHALL show a case at `/tests/<project>/<id>` with the top context-aware breadcrumb of REQ-QA-021, a clear header displaying its monospace id, semantic result and priority badges, capability, type, `"Last recorded: <result>"` when `result` differs, and prominent title; a Traceability panel listing its linked milestones (`/milestones/<project>/<id>`), linked epics and beads (`/beads/<project>/<id>` with status and assignee), deduplicated assignees, requirements linking to the traceability matrix (REQ-REQUIREMENTS-015), and a highlighted bug callout (`id`, `title`, `status`, `P<n>` linking to the bead page) when present; card-framed Preconditions, Steps, and Expected results sections; and a `"Latest run"` section showing the run's folder, start time, duration when finished, semantic status badge, error, and each step with its number, title, semantic status badge, error and, when `screenshot` is true, a thumbnail from REQ-QA-006 opening a lightbox per REQ-BEADS-030 with the step's number and title as caption. WHEN `latest_run` is `null`, the section SHALL read `"No run recorded"` for `no_run`, `"Run folder is not on this host"` for `not_on_host` and `"Run files cannot be read"` for `invalid`.
 
-#### Scenario: Run with screenshots
-- GIVEN case `TC-UI-115` whose latest run has two steps, step 1 with a screenshot and step 2 failed with an error and none
+#### Scenario: Traceability panel and run with screenshots
+- GIVEN case `TC-UI-115` linked to milestone `m-1`, epic `e-1`, bead `e-1.1` (assignee `bob`), `REQ-UI-010`, bug `gin-console-3kd`, and a latest run with two steps (step 1 screenshot, step 2 failed with error)
 - WHEN the user opens `/tests/alpha/TC-UI-115` and activates the thumbnail of step 1
-- THEN the section shows both steps, step 2 with its error and no thumbnail, and the lightbox shows step 1's screenshot
+- THEN the top breadcrumb renders above the header, the Traceability panel links to `m-1`, `e-1`, `e-1.1`, `REQ-UI-010`, and `gin-console-3kd`, both steps show semantic status badges, and the lightbox shows step 1's screenshot
 
 #### Scenario: Run not here
 - GIVEN case `TC-UI-121` whose run folder is not on the console host
 - WHEN its page opens
-- THEN "Latest run" reads "Run folder is not on this host"
+- THEN `"Latest run"` reads `"Run folder is not on this host"`
 
 ### REQ-QA-012: Readiness tab
 WHILE the Readiness tab of a milestone page is shown, the page SHALL show the verdict of REQ-QA-009 as "Ready", "Not ready" or "Unknown", and the four items in order, each with its title, a mark for `pass`, `fail` or `unknown` that is not told by colour alone, the number of entries of its list, its note or error, and a control that shows its list: requirements linking to their details in the traceability matrix, cases linking to their case pages with their effective result and bug, bugs linking to their bead pages with `P<n>` and their source epic or "Unknown source", and epics linking to their bead pages with the gate they wait on. WHILE the checklist loads, the tab SHALL say so, and WHEN the request fails it SHALL show the error and a "Try again" control.
@@ -243,12 +243,17 @@ WHEN the case list or a case cannot be read, the Tests page and the case page SH
 - THEN the page reads "No test cases yet. Write them with `/gin-qa:cases`."
 
 ### REQ-QA-014: Trends request
-WHEN a client requests `GET /api/qa/trends/{project}?days=<n>&tz=<zone>&capability=<cap>`, the server SHALL take `days` in 7, 30 or 90 (default 30), `tz` as an IANA time zone (default `UTC`) and an optional `capability`; the window SHALL be the `days` local days in `tz` that end today, starting at 00:00 of the first. The server SHALL run `gin-qa runs export --format json --since <UTC date of the window start>` in the project's directory, keep the runs whose `at` falls in the window and, with `capability`, only that capability's, and SHALL return `days` (the local dates of the window, oldest first), `tz`, the sections of REQ-QA-015 to REQ-QA-017 and `problems` (the export's `problems`). The server SHALL respond 422 for another `days` or an unknown `tz`, 404 as REQ-QA-002 says, and 502 with `error` and `cause` as REQ-QA-002 says, the cause `outdated` when the output has no `runs` list or gin-qa has no `runs` command. It SHALL keep the export for 60 seconds per project and start date, run at most one per project and date at a time, not keep a failure, and forget it on `POST /api/refresh`.
+WHEN a client requests `GET /api/qa/trends/{project}?days=<n>&tz=<zone>&capability=<cap>&milestone=<id>`, the server SHALL take `days` in 7, 30 or 90 (default 30), `tz` as an IANA time zone (default `UTC`), an optional `capability`, and an optional `milestone`; the window SHALL be the `days` local days in `tz` that end today, starting at 00:00 of the first. The server SHALL run `gin-qa runs export --format json --since <UTC date of the window start>` in the project's directory, keep the runs whose `at` falls in the window and, with `capability`, only that capability's and, with `milestone`, only runs of cases linked to that milestone per REQ-QA-020, and SHALL return `days` (the local dates of the window, oldest first), `tz`, `summary` and `volume` (REQ-QA-022), `milestones` (available `{id, title}` list for the project), `trace_unavailable` (`bool`), the sections of REQ-QA-015 to REQ-QA-017, and `problems` (the export's `problems`). The server SHALL respond 422 for another `days` or an unknown `tz`, 404 as REQ-QA-002 says, and 502 with `error` and `cause` as REQ-QA-002 says, the cause `outdated` when the output has no `runs` list or gin-qa has no `runs` command. It SHALL keep the export for 60 seconds per project and start date, run at most one per project and date at a time, not keep a failure, and forget it on `POST /api/refresh`.
 
 #### Scenario: Window in the browser's zone
 - GIVEN today is 2026-11-28 in `Asia/Ho_Chi_Minh` and project `alpha` has runs at `2026-11-21T16:59:59Z` and `2026-11-21T17:00:00Z`
 - WHEN a client requests `/api/qa/trends/alpha?days=7&tz=Asia/Ho_Chi_Minh`
 - THEN gin-qa ran with `--since 2026-11-21`, `days` lists 2026-11-22 to 2026-11-28, and only the run at `17:00:00Z` counts
+
+#### Scenario: Milestone filter scopes runs
+- GIVEN `TC-UI-001` belongs to milestone `m-1` and `TC-BEADS-001` belongs to milestone `m-2`, both with runs in the last 30 days
+- WHEN a client requests `/api/qa/trends/alpha?days=30&milestone=m-1`
+- THEN `summary`, `volume`, `pass_rate`, `flaky`, `time_to_fix`, and `still_failing` count only runs of `TC-UI-001`, and `milestones` lists both `m-1` and `m-2`
 
 #### Scenario: Bad window
 - GIVEN project `alpha`
@@ -295,17 +300,17 @@ A failure streak of a case SHALL start at a failed run when the case has no open
 - THEN `overall` has `fixes` 2 and `median_seconds` 6300, and `still_failing` holds `TC-BEADS-001` since 12:00 with `bug` `gin-console-3kd`
 
 ### REQ-QA-018: Trends tab
-The Tests page SHALL show tabs Cases and Trends, Cases by default with the content of REQ-QA-010, and Trends at `?tab=trends`. The Trends tab SHALL request REQ-QA-014 for the current project (REQ-UI-124) with the browser's time zone and show a window choice of 7, 30 and 90 days kept in the URL as `days`, the capability filter kept as `capability` and shared with the Cases tab, a line chart of REQ-QA-015 with one line per capability and a gap on a `null` rate, the flaky cases with each case linking to its case page, the time to fix as durations in days, hours and minutes ("< 1 min" below a minute, "No fix yet" with no fix), and the cases still failing with how long they have failed and their bug linking to its bead page. The chart SHALL have a text label for assistive technology, and the tab SHALL NOT make the page scroll sideways at 390px.
+The Tests page SHALL show tabs Cases and Trends, Cases by default with the content of REQ-QA-010, and Trends at `?tab=trends`. The Trends tab SHALL request REQ-QA-014 for the current project (REQ-UI-124) with the browser's time zone and show a window choice of 7, 30 and 90 days kept in the URL as `days`, `capability` and `milestone` filters kept in the URL and shared with the Cases tab, a 5-card headline KPI strip from REQ-QA-022 (`Pass rate`, `Runs executed`, `Flaky cases`, `Median time to fix`, `Still failing`) each with a short plain-English description, a pass-rate line chart of REQ-QA-015 with a visible legend, rich tooltips displaying `<rate>% (<passed>/<total>)`, and a gap on a `null` rate, a daily stacked passed/failed run-volume bar chart from REQ-QA-022, descriptive card-framed tables for flaky cases (with semantic result badges and case links), time to fix (`"< 1 min"` below a minute, `"No fix yet"` with no fix), and cases still failing (with failing duration and bug links). Each chart SHALL have a text label for assistive technology, and the tab SHALL NOT make the page scroll sideways at 390px.
 
-#### Scenario: Open the tab
-- GIVEN project `alpha` with the trends of REQ-QA-015 to REQ-QA-017
+#### Scenario: Open the tab with KPIs and charts
+- GIVEN project `alpha` with the trends of REQ-QA-015 to REQ-QA-017 and REQ-QA-022
 - WHEN the user opens `/tests?project=alpha&tab=trends`
-- THEN the tab shows 30 days selected, the `ui` line, `TC-UI-001` among the flaky cases linking to `/tests/alpha/TC-UI-001`, a median of "1 h 45 min" and `TC-BEADS-001` linking to `/beads/alpha/gin-console-3kd`
+- THEN the tab shows 30 days selected, the 5 headline KPI cards with descriptions, the pass-rate line chart with legend, the daily run-volume bar chart, `TC-UI-001` among the flaky cases linking to `/tests/alpha/TC-UI-001`, a median of `"1 h 45 min"`, and `TC-BEADS-001` linking to `/beads/alpha/gin-console-3kd`
 
-#### Scenario: Change the window
+#### Scenario: Change window, capability, and milestone
 - GIVEN the Trends tab of `alpha`
-- WHEN the user picks 7 days and the capability `ui`
-- THEN the URL holds `tab=trends&days=7&capability=ui` and the tab requests `days=7&capability=ui`
+- WHEN the user picks 7 days, capability `ui`, and milestone `m-1`
+- THEN the URL holds `tab=trends&days=7&capability=ui&milestone=m-1` and the tab requests `days=7&capability=ui&milestone=m-1`
 
 ### REQ-QA-019: Trends empty and failed states
 WHEN the trends cannot be read, the Trends tab SHALL show, instead of its content, the texts of REQ-QA-013 for the causes `missing` and `outdated` and the error with a "Try again" control otherwise, while the Cases tab keeps working; it SHALL show "No test runs in the last <n> days. gin-qa records them when a case result, an e2e run or a tests run is written." when the window has no passed or failed run, and a note "<n> lines of the run history could not be read" when `problems` is not empty.
@@ -319,5 +324,50 @@ WHEN the trends cannot be read, the Trends tab SHALL show, instead of its conten
 - GIVEN a gin-qa without the `runs` command whose case export works
 - WHEN the user opens the Trends tab, then the Cases tab
 - THEN the Trends tab reads "This gin-qa is too old; run `gin-workflow/install.sh --plugin gin-qa`" and the Cases tab shows the cases
+
+### REQ-QA-020: Case traceability enrichment
+Type: business-rule
+WHEN the server builds the case list (REQ-QA-001), a case detail (REQ-QA-004), or milestone-scoped trends (REQ-QA-014) for a project, the server SHALL derive each case's traceability from the project's cached `gin specs trace --all --format json` output and its Beads export snapshot (REQ-BEADS-012): for every requirement ID in the case's `reqs`, collecting unique `epic` IDs from trace changes whose `op` is `added` or `modified` (enriched with `title`, `status`, and `assignee` from the snapshot), unique linked `beads` from the trace requirement (enriched with `title`, `status`, `issue_type`, and `assignee` from the snapshot), unique ancestor milestones of those epics and beads via nearest milestone parent (`id` and `title`, sorted by `title` then `id`), and deduplicated sorted non-empty `assignees` across the linked beads and epics. IF `gin specs trace` or the Beads snapshot cannot be read, THEN the server SHALL still answer 200 with empty traceability lists for every case and `trace_unavailable: true` instead of failing the QA endpoint.
+
+#### Scenario: Multi-requirement traceability join
+- GIVEN case `TC-UI-001` linked to `REQ-UI-010`, where `gin specs trace` maps `REQ-UI-010` to change epic `e-1` (under milestone `m-1` "Release 1", assignee `alice`) and track bead `e-1.1` (assignee `bob`, status `in_progress`)
+- WHEN the server enriches `TC-UI-001`
+- THEN `TC-UI-001` has `milestones` `[{id: "m-1", title: "Release 1"}]`, `epics` `[{id: "e-1", title: …, status: …, assignee: "alice"}]`, `beads` `[{id: "e-1.1", title: …, status: "in_progress", issue_type: …, assignee: "bob"}]`, `assignees` `["alice", "bob"]`, and `trace_unavailable` is `false`
+
+#### Scenario: Unlinked case
+- GIVEN case `TC-QA-099` with an empty `reqs` list
+- WHEN the server enriches `TC-QA-099`
+- THEN `milestones`, `epics`, `beads`, and `assignees` are empty lists and the case counts under `"No milestone"` in `counts.by_milestone`
+
+#### Scenario: Graceful degradation when trace fails
+- GIVEN `gin-qa cases export` succeeds for `alpha` while `gin specs trace` exits non-zero
+- WHEN a client requests `/api/qa/cases?project=alpha`
+- THEN the response is 200 with all exported cases, empty `milestones`/`epics`/`beads`/`assignees`, and `trace_unavailable: true`
+
+### REQ-QA-021: Case page breadcrumb
+WHEN a test case is shown at `/tests/<project>/<id>`, the frontend SHALL display a top navigation landmark labelled `"Breadcrumb"` containing an ordered list of: first, a link to the remembered place (REQ-UI-073) when it is the Overview page or of the case's project — labelled `"Tests"` (with `" › Trends"` when `tab=trends` or `", N filters"` when Cases filters are active), the milestone's title for a milestone page, `"Requirements"`, `"Overview"`, `"Reports"`, `"My work"`, or `"Beads"` — defaulting to `"Tests"` (`/tests?project=<project>`) when no matching place is remembered; second, on viewports 640px and wider, the case's capability linking to `/tests?project=<project>&capability=<capability>`; and last, the current case ID marked `aria-current="page"` with its full `<id> <title>` in `title`. Below 640px, the breadcrumb SHALL show only the first link.
+
+#### Scenario: Return to filtered Tests page
+- GIVEN the user opened `/tests?project=alpha&milestone=m-1&result=failed` and then clicked `TC-UI-001`
+- WHEN `/tests/alpha/TC-UI-001` is shown on a 1280px viewport
+- THEN the `"Breadcrumb"` nav shows `"Tests, 2 filters"` linking to `/tests?project=alpha&milestone=m-1&result=failed`, `"ui"` linking to `/tests?project=alpha&capability=ui`, and `"TC-UI-001"` with `aria-current="page"`
+
+#### Scenario: Opened from Milestone Readiness
+- GIVEN the user was on `/milestones/alpha/m-1?tab=readiness` ("Release 1") and opened `TC-UI-001`
+- WHEN `/tests/alpha/TC-UI-001` is shown
+- THEN the first breadcrumb link reads `"Release 1"` and links to `/milestones/alpha/m-1?tab=readiness`
+
+#### Scenario: Direct URL visit on phone
+- GIVEN no place is remembered in this browser tab and the viewport is 390px wide
+- WHEN the user opens `/tests/alpha/TC-UI-001` directly
+- THEN the `"Breadcrumb"` nav shows only `"Tests"` linking to `/tests?project=alpha`
+
+### REQ-QA-022: Trends summary and run volume
+The trends response (REQ-QA-014) SHALL include `summary` over the scoped passed and failed runs in the window — `total_runs`, `passed`, `failed`, `pass_rate` (`round(passed / total_runs, 3)` or `null` when `total_runs` is 0), `flaky_count`, `still_failing_count`, `median_fix_seconds`, and `fixes` — and `volume`: one entry per local date in `days`, oldest first, with `date`, `passed`, and `failed`.
+
+#### Scenario: Summary and daily volume across two days
+- GIVEN a 7-day window where scoped runs include 3 passed and 1 failed on 2026-12-28 and 2 passed on 2026-12-29, with 1 flaky case, 1 completed fix of 1800 seconds, and 0 still failing
+- WHEN the trends are requested
+- THEN `summary` holds `total_runs: 6`, `passed: 5`, `failed: 1`, `pass_rate: 0.833`, `flaky_count: 1`, `still_failing_count: 0`, `median_fix_seconds: 1800`, and `fixes: 1`, and `volume` lists 7 daily entries with `{passed: 3, failed: 1}` on 2026-12-28, `{passed: 2, failed: 0}` on 2026-12-29, and zeros on the other days
 
 ## Retired

@@ -838,7 +838,7 @@ The "Main" navigation SHALL be a compact single-line tab bar fixed to the bottom
 - THEN the navigation is a narrow column at the left with the label under each icon
 
 ### REQ-UI-057: Current destination
-The "Main" navigation SHALL mark the link of the page being shown with `aria-current="page"` and a visible highlight: Overview on `/`, Beads on `/beads`, My work on `/my-tasks`, Milestones on `/milestones` and `/milestones/<project>/<id>`, Requirements on every path under `/requirements`, Tests on `/tests` and `/tests/...`, Reports on `/reports`. On a bead page it SHALL mark the link of the page the user opened the bead from in this browser tab (REQ-UI-073: Overview, My work, Milestones, Requirements or Reports), and Beads when the bead was opened from the Beads page, another bead page, or by its address. Below 768px, WHILE the current destination is one of the links folded into "More" (Requirements, Tests, Reports, or a bead opened from Requirements or Reports), the "More" button SHALL show a visible active highlight and the matching link inside the opened "More" menu SHALL carry `aria-current="page"`. It SHALL mark no link on the page of REQ-UI-125 and SHALL mark no other link.
+The "Main" navigation SHALL mark the link of the page being shown with `aria-current="page"` and a visible highlight: Overview on `/`, Beads on `/beads`, My work on `/my-tasks`, Milestones on `/milestones` and `/milestones/<project>/<id>`, Requirements on every path under `/requirements`, Tests on `/tests` and `/tests/...`, Reports on `/reports`. On a bead page it SHALL mark the link of the page the user opened the bead from in this browser tab (REQ-UI-073: Overview, My work, Milestones, Requirements, Tests or Reports), and Beads when the bead was opened from the Beads page, another bead page, or by its address. Below 768px, WHILE the current destination is one of the links folded into "More" (Requirements, Tests, Reports, or a bead opened from Requirements, Tests or Reports), the "More" button SHALL show a visible active highlight and the matching link inside the opened "More" menu SHALL carry `aria-current="page"`. It SHALL mark no link on the page of REQ-UI-125 and SHALL mark no other link.
 
 #### Scenario: Bead page by address
 - GIVEN the URL `/beads/alpha/a-1` opened in a new tab
@@ -849,6 +849,11 @@ The "Main" navigation SHALL mark the link of the page being shown with `aria-cur
 - GIVEN the user opened `a-1` from the My work page
 - WHEN the bead page is shown
 - THEN only the My work link has `aria-current="page"`
+
+#### Scenario: Bead page from Tests
+- GIVEN the user opened `a-1` from the Tests page or a test case page
+- WHEN the bead page is shown
+- THEN only the Tests link has `aria-current="page"` (and on a 390px viewport, the `"More"` button shows the active highlight and only the Tests link inside the opened menu has `aria-current="page"`)
 
 #### Scenario: Milestone page
 - GIVEN the URL `/milestones/alpha/m-1`
@@ -1140,7 +1145,7 @@ The discussion SHALL show each comment as a block of its own with a border, with
 - THEN the text wraps inside its block and the page does not scroll sideways
 
 ### REQ-UI-072: Breadcrumb
-WHEN a bead is shown as a page, not as the details panel of another view, the bead page SHALL show a navigation labelled "Breadcrumb" with an ordered list of: one link to the remembered place (REQ-UI-073) named for it, which is "Beads" followed by the name of its view and, when a filter is active (REQ-UI-143), ", N filters" where N counts the active filters, the title of the milestone with the same view and filter count for the Beads tab of a milestone page, the title of the milestone for its other tabs, or "Overview", "My work", "Requirements" or "Reports"; then the title of the bead's parent as a link to its page when it has one; then the title of the bead marked `aria-current="page"`. Each title SHALL be cut short to one line with the full title and the id as its `title`. Under 640px the breadcrumb SHALL show only the first link.
+WHEN a bead is shown as a page, not as the details panel of another view, the bead page SHALL show a navigation labelled "Breadcrumb" with an ordered list of: one link to the remembered place (REQ-UI-073) named for it, which is "Beads" followed by the name of its view and, when a filter is active (REQ-UI-143), ", N filters" where N counts the active filters, the title of the milestone with the same view and filter count for the Beads tab of a milestone page, the title of the milestone for its other tabs, "Tests" (with " › Trends" when on Trends or ", N filters" when Tests filters are active) for the Tests page, or "Overview", "My work", "Requirements" or "Reports"; then the title of the bead's parent as a link to its page when it has one; then the title of the bead marked `aria-current="page"`. Each title SHALL be cut short to one line with the full title and the id as its `title`. Under 640px the breadcrumb SHALL show only the first link.
 
 #### Scenario: Place and filters
 - GIVEN the Beads page was last at `?project=a&view=board&status=open&q=fix`
@@ -1187,8 +1192,13 @@ WHEN a bead is shown as a page, not as the details panel of another view, the be
 - WHEN the user opens `a-1` from the details of `REQ-AUTH-001`
 - THEN the breadcrumb reads "Requirements" then the title of `a-1`, and "Requirements" goes to `/requirements/matrix?project=a&status=untested&req=REQ-AUTH-001`
 
+#### Scenario: From Tests
+- GIVEN the Tests page was last at `/tests?project=a&milestone=m1&result=failed`
+- WHEN the user opens linked bug or bead `a-1` from Tests
+- THEN the breadcrumb reads "Tests, 2 filters" then the title of `a-1`, and the first link goes to `/tests?project=a&milestone=m1&result=failed`
+
 ### REQ-UI-073: Remembered place
-The Overview page, the Beads page, the My Tasks page, the Reports page, the Requirements pages and the milestone page (any tab) SHALL remember their path and URL query for the current browser tab, the one shown last replacing the others, SHALL use it for the first link of the breadcrumb (REQ-UI-072) and the marked navigation link (REQ-UI-057) when it is the Overview page or of the bead's project and `/beads?project=<project>` otherwise, SHALL NOT change it when the user goes from bead to bead, and IF the browser refuses to store it, THEN SHALL keep it for the visit without an error.
+The Overview page, the Beads page, the My Tasks page, the Reports page, the Requirements pages, the Tests page and the milestone page (any tab) SHALL remember their path and URL query for the current browser tab, the one shown last replacing the others, SHALL use it for the first link of the bead breadcrumb (REQ-UI-072), the case page breadcrumb (REQ-QA-021), and the marked navigation link (REQ-UI-057) when it is the Overview page or of the target item's project (falling back to `/beads?project=<project>` on a bead page and `/tests?project=<project>` on a case page otherwise), SHALL NOT change it when the user goes from bead to bead or from a case page to a linked bead, and IF the browser refuses to store it, THEN SHALL keep it for the visit without an error.
 
 #### Scenario: Back to the Board with its filters
 - GIVEN the Board with the filter status "open" is shown
@@ -1228,7 +1238,12 @@ The Overview page, the Beads page, the My Tasks page, the Reports page, the Requ
 #### Scenario: Overview with beads of two projects
 - GIVEN the Overview page was shown last and the current project is `a`
 - WHEN the user opens a bead of project `b` from it
-- THEN the first link reads "Overview" and goes to `/`
+- THEN the breadcrumb reads "Overview" and returns to `/`
+
+#### Scenario: Back to Tests with filters
+- GIVEN the Tests page was last at `/tests?project=a&milestone=m1&assignee=alice`
+- WHEN the user opens `TC-UI-001` and then clicks a linked bead `a-1` from `TC-UI-001`
+- THEN both `TC-UI-001` and `a-1` remember `/tests?project=a&milestone=m1&assignee=alice` as their first breadcrumb link
 
 ### REQ-UI-074: Remembered branches
 The List view SHALL remember for the current browser tab which branches of each project are open, SHALL open them again when the List is shown after another page, and SHALL ignore remembered ids that are not among the loaded beads.
