@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 
 export const RETURN_KEY = "gin-console-beads-return";
-const KINDS = ["overview", "beads", "milestone", "my-tasks", "requirements", "reports"] as const;
+const KINDS = ["overview", "beads", "milestone", "my-tasks", "requirements", "tests", "reports"] as const;
 export type OriginKind = (typeof KINDS)[number];
 /** The milestone in effect on a remembered Beads place, and the one in effect without `milestone` in its URL (REQ-UI-072, REQ-UI-143). */
 export type OriginMilestone = { inEffect: string; byDefault: string };
@@ -115,6 +115,21 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
+
+const TESTS_CASE_FILTERS = ["capability", "type", "result", "milestone", "assignee"] as const;
+const TESTS_TRENDS_FILTERS = ["capability", "milestone"] as const;
+
+/** Breadcrumb label for a remembered Tests place (REQ-UI-072, REQ-QA-021). */
+export function testsOriginLabel(search: string): string {
+  const params = new URLSearchParams(search);
+  const trends = params.get("tab") === "trends";
+  const keys = trends ? TESTS_TRENDS_FILTERS : TESTS_CASE_FILTERS;
+  const count =
+    keys.filter((key) => Boolean(params.get(key))).length +
+    (!trends && (params.get("q") ?? "").trim() !== "" ? 1 : 0);
+  const base = trends ? "Tests › Trends" : "Tests";
+  return count > 0 ? `${base}, ${count} filter${count === 1 ? "" : "s"}` : base;
+}
 
 export function useOrigin(): Origin {
   const text = useSyncExternalStore(subscribe, raw);

@@ -230,4 +230,27 @@ describe("Breadcrumb", () => {
     expect(crumb().getAllByRole("listitem").map((li) => li.textContent?.replace("›", "").trim())).toEqual(["Beads", "Checkout", "Pay"]);
     expect(crumb().getByRole("link", { name: "Checkout" })).toHaveAttribute("href", "/beads/a/a-1");
   });
+
+  it("REQ-UI-072 REQ-UI-073 From Tests: shows Tests with filter count and exact link when bead opened from filtered Tests page", () => {
+    rememberOrigin("tests", "/tests", "?project=a&milestone=m1&result=failed", "a");
+    render(<Breadcrumb project="a" id="a-1" title="Fix login" parent={null} />);
+    expect(crumb().getByRole("link", { name: "Tests, 2 filters" })).toHaveAttribute("href", "/tests?project=a&milestone=m1&result=failed");
+    expect(crumb().getByText("Fix login")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("REQ-UI-072 From Tests: shows Tests › Trends when bead opened from Trends tab", () => {
+    rememberOrigin("tests", "/tests", "?project=a&tab=trends&days=7", "a");
+    const { unmount } = render(<Breadcrumb project="a" id="a-1" title="Fix login" parent={null} />);
+    expect(crumb().getByRole("link", { name: "Tests › Trends" })).toHaveAttribute("href", "/tests?project=a&tab=trends&days=7");
+    unmount();
+    rememberOrigin("tests", "/tests", "?project=a&tab=trends&capability=ui", "a");
+    render(<Breadcrumb project="a" id="a-1" title="Fix login" parent={null} />);
+    expect(crumb().getByRole("link", { name: "Tests › Trends, 1 filter" })).toHaveAttribute("href", "/tests?project=a&tab=trends&capability=ui");
+  });
+
+  it("REQ-UI-073 Tests of another project is not used", () => {
+    rememberOrigin("tests", "/tests", "?project=a&result=failed", "a");
+    render(<Breadcrumb project="b" id="b-1" title="Pay" parent={null} />);
+    expect(crumb().getByRole("link", { name: "Beads" })).toHaveAttribute("href", "/beads?project=b");
+  });
 });
