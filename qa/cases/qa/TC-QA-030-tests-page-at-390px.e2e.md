@@ -1,6 +1,6 @@
 # TC-QA-030: Tests page at 390px
 
-- **REQ:** REQ-QA-010@c04a7b48
+- **REQ:** REQ-QA-010@dd49a708
 - **Priority:** medium
 
 **Preconditions:**

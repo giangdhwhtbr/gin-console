@@ -1,6 +1,6 @@
 # TC-UI-088: No remembered place
 
-- **REQ:** REQ-UI-072@bb47458a
+- **REQ:** REQ-UI-072@a4a2d3b1
 - **Priority:** medium
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-25T23-57-16

@@ -1,6 +1,6 @@
 # TC-QA-028: Count as filter
 
-- **REQ:** REQ-QA-010@c04a7b48
+- **REQ:** REQ-QA-010@dd49a708
 - **Priority:** high
 
 **Preconditions:**
@@ -8,8 +8,9 @@
 
 **Steps:**
 1. Open `/tests?project=alpha`
-2. Activate the `outdated` count of `ui` in the capability table
+2. Expand the collapsible Breakdown section
+3. Activate the `outdated` count of `ui` in the capability table
 
 **Expected:**
 - The URL holds `capability=ui&result=outdated`
-- The list shows `TC-UI-001` only
+- The cases table shows `TC-UI-001` only

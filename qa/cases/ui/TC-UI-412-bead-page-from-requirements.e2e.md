@@ -1,6 +1,6 @@
 # TC-UI-412: Bead page from Requirements
 
-- **REQ:** REQ-UI-057@f37002dd
+- **REQ:** REQ-UI-057@7733ea58
 - **Priority:** medium
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-26T02-30-19

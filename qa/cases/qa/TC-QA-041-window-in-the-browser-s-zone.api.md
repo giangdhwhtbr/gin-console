@@ -1,6 +1,6 @@
 # TC-QA-041: Window in the browser's zone
 
-- **REQ:** REQ-QA-014@d76a7cda
+- **REQ:** REQ-QA-014@3a7691d0
 - **Priority:** medium
 
 **Preconditions:**

@@ -1,6 +1,6 @@
 # TC-QA-002: Unknown result and new keys
 
-- **REQ:** REQ-QA-001@3cad0dd3
+- **REQ:** REQ-QA-001@ecc3f3e5
 - **Priority:** medium
 
 **Preconditions:**

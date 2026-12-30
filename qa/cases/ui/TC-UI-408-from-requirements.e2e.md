@@ -1,6 +1,6 @@
 # TC-UI-408: From Requirements
 
-- **REQ:** REQ-UI-072@bb47458a
+- **REQ:** REQ-UI-072@a4a2d3b1
 - **Priority:** medium
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-26T02-30-19

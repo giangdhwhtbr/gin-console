@@ -1,6 +1,6 @@
 # TC-QA-043: Old gin-qa on trends
 
-- **REQ:** REQ-QA-014@d76a7cda
+- **REQ:** REQ-QA-014@3a7691d0
 - **Priority:** medium
 
 **Preconditions:**

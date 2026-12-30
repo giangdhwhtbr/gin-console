@@ -1,6 +1,6 @@
 # TC-UI-093: Other project
 
-- **REQ:** REQ-UI-073@9e85a65b
+- **REQ:** REQ-UI-073@c9c7609c
 - **Priority:** medium
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-25T17-32-34

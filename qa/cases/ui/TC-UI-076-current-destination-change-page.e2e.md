@@ -1,6 +1,6 @@
 # TC-UI-076: Current destination: Change page
 
-- **REQ:** REQ-UI-057@f37002dd
+- **REQ:** REQ-UI-057@7733ea58
 - **Priority:** medium
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-25T17-32-34
