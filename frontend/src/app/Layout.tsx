@@ -36,7 +36,7 @@ const NAV = [
   { to: (project: string) => projectHref("/my-tasks", project), label: "My work", short: null, icon: UserCheck, overflow: false, current: ({ path, from }: Place) => path === "/my-tasks" || from === "my-tasks" },
   { to: (project: string) => projectHref("/milestones", project), label: "Milestones", short: null, icon: Flag, overflow: false, current: ({ path, from }: Place) => path === "/milestones" || path.startsWith("/milestones/") || from === "milestone" },
   { to: (project: string) => projectHref("/requirements", project), label: "Requirements", short: "REQs", icon: FileCheck, overflow: true, current: ({ path, from }: Place) => isRequirements(path) || from === "requirements" },
-  { to: (project: string) => projectHref("/tests", project), label: "Tests", short: null, icon: FlaskConical, overflow: true, current: ({ path }: Place) => path === "/tests" || path.startsWith("/tests/") },
+  { to: (project: string) => projectHref("/tests", project), label: "Tests", short: null, icon: FlaskConical, overflow: true, current: ({ path, from }: Place) => path === "/tests" || path.startsWith("/tests/") || from === "tests" },
   { to: (project: string) => projectHref("/reports/status", project), label: "Reports", short: null, icon: ChartColumn, overflow: true, current: ({ path, from }: Place) => isReports(path) || from === "reports" },
 ] as const;
 const OVERFLOW_NAV = NAV.filter((item) => item.overflow);

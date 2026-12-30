@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearOrigin, getOrigin, originFor, RETURN_KEY, rememberOpen, rememberOrigin, type Origin } from "@/app/origin";
+import { clearOrigin, getOrigin, originFor, RETURN_KEY, rememberOpen, rememberOrigin, testsOriginLabel, type Origin } from "@/app/origin";
 
 const EMPTY: Origin = { kind: "beads", path: "/beads", search: "", project: null, label: null, milestone: null, open: {} };
 const remembered = (search: string, project = "a") => rememberOrigin("beads", "/beads", search, project);
@@ -112,16 +112,16 @@ describe("origin", () => {
     const at = (kind: Origin["kind"], project: string | null): Origin => ({ ...EMPTY, kind, project });
 
     it("REQ-UI-073 a place of the bead's project is used", () => {
-      for (const kind of ["beads", "milestone", "my-tasks", "reports"] as const) expect(originFor("a", at(kind, "a"))).not.toBeNull();
+      for (const kind of ["beads", "milestone", "my-tasks", "requirements", "tests", "reports"] as const) expect(originFor("a", at(kind, "a"))).not.toBeNull();
     });
 
     it("REQ-UI-073 a place of another project is not used", () => {
-      for (const kind of ["beads", "milestone", "my-tasks", "reports"] as const) expect(originFor("b", at(kind, "a"))).toBeNull();
+      for (const kind of ["beads", "milestone", "my-tasks", "requirements", "tests", "reports"] as const) expect(originFor("b", at(kind, "a"))).toBeNull();
     });
 
     it("REQ-UI-073 nothing remembered, or a place stored with no project, is not used", () => {
       expect(originFor("a", EMPTY)).toBeNull();
-      for (const kind of ["beads", "milestone", "my-tasks", "reports"] as const) expect(originFor("a", at(kind, null))).toBeNull();
+      for (const kind of ["beads", "milestone", "my-tasks", "requirements", "tests", "reports"] as const) expect(originFor("a", at(kind, null))).toBeNull();
     });
   });
 
@@ -149,5 +149,32 @@ describe("origin", () => {
     expect(originFor("b", overview)).toBe(overview);
     expect(originFor("b", { ...EMPTY, project: "a" })).toBeNull();
     expect(originFor("a", { ...EMPTY, project: "a" })?.project).toBe("a");
+  });
+
+  it("REQ-UI-073 remembers and restores a tests origin with filters", async () => {
+    rememberOrigin("tests", "/tests", "?project=a&milestone=m-1&result=failed", "a");
+    expect(getOrigin()).toMatchObject({ kind: "tests", path: "/tests", search: "?project=a&milestone=m-1&result=failed", project: "a" });
+    vi.resetModules();
+    const fresh = await import("@/app/origin");
+    expect(fresh.getOrigin()).toEqual({ ...EMPTY, kind: "tests", path: "/tests", search: "?project=a&milestone=m-1&result=failed", project: "a" });
+  });
+
+  describe("testsOriginLabel", () => {
+    it("REQ-UI-072 formats plain, 1 filter, and multiple filters for Cases tab", () => {
+      expect(testsOriginLabel("")).toBe("Tests");
+      expect(testsOriginLabel("?project=a")).toBe("Tests");
+      expect(testsOriginLabel("?project=a&q=%20%20")).toBe("Tests");
+      expect(testsOriginLabel("?project=a&result=failed")).toBe("Tests, 1 filter");
+      expect(testsOriginLabel("?project=a&milestone=m-1&result=failed")).toBe("Tests, 2 filters");
+      expect(testsOriginLabel("?project=a&capability=ui&type=e2e&result=failed&milestone=m-1&assignee=alice&q=login")).toBe("Tests, 6 filters");
+    });
+
+    it("REQ-UI-072 formats Trends tab plain and with capability or milestone filters", () => {
+      expect(testsOriginLabel("?project=a&tab=trends")).toBe("Tests › Trends");
+      expect(testsOriginLabel("?project=a&tab=trends&days=7")).toBe("Tests › Trends");
+      expect(testsOriginLabel("?project=a&tab=trends&capability=ui")).toBe("Tests › Trends, 1 filter");
+      expect(testsOriginLabel("?project=a&tab=trends&capability=ui&milestone=m-1")).toBe("Tests › Trends, 2 filters");
+      expect(testsOriginLabel("?project=a&tab=trends&result=failed&q=login&milestone=m-1")).toBe("Tests › Trends, 1 filter");
+    });
   });
 });

@@ -1,7 +1,7 @@
 import { Link } from "@/app/Link";
 import { activeFilters, type FilterContext } from "./filterDefs";
 import { filtersToSearch, parseFilters, VIEW_TITLES, type BeadFilters } from "./filters";
-import { originFor, useOrigin, type Origin } from "@/app/origin";
+import { originFor, testsOriginLabel, useOrigin, type Origin } from "@/app/origin";
 import { cn } from "@/lib/utils";
 
 const enc = encodeURIComponent;
@@ -47,6 +47,8 @@ function firstLink(project: string, origin: Origin | null): { to: string; label:
       return { to: origin.path + origin.search, label: "My work" };
     case "requirements":
       return { to: origin.path + origin.search, label: "Requirements" };
+    case "tests":
+      return { to: origin.path + origin.search, label: testsOriginLabel(origin.search) };
     case "reports":
       return { to: origin.path + origin.search, label: "Reports" };
   }

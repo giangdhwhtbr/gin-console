@@ -158,6 +158,8 @@ describe("Layout", () => {
     ["a milestone page", ["milestone", "/milestones/alpha/m-1", "?tab=beads", "alpha"], ["Milestones"]],
     ["Reports", ["reports", "/reports/rework", "?project=alpha&days=7", "alpha"], ["Reports"]],
     ["Bead page from Requirements", ["requirements", "/requirements/matrix", "?project=alpha", "alpha"], [REQUIREMENTS]],
+    ["Bead page from Tests", ["tests", "/tests", "?project=alpha&result=failed", "alpha"], ["Tests"]],
+    ["Tests of another project", ["tests", "/tests", "?project=beta&result=failed", "beta"], ["Beads"]],
     ["the Beads page", ["beads", "/beads", "?project=alpha", "alpha"], ["Beads"]],
     ["My work of another project", ["my-tasks", "/my-tasks", "?project=beta", "beta"], ["Beads"]],
   ])("REQ-UI-057 a bead page of alpha opened from %s marks %j", (_name, from, expected) => {
@@ -530,6 +532,7 @@ describe("Layout", () => {
       ["/tests?project=alpha", null, "Tests"],
       ["/reports/delivery?project=alpha", null, "Reports"],
       ["/beads/alpha/a-1", ["requirements", "/requirements/matrix", "?project=alpha", "alpha"], "Requirements"],
+      ["/beads/alpha/a-1", ["tests", "/tests", "?project=alpha&result=failed", "alpha"], "Tests"],
       ["/beads/alpha/a-1", ["reports", "/reports/status", "?project=alpha", "alpha"], "Reports"],
     ])(
       "More button highlights and marks matching folded link on %s (REQ-UI-057)",
