@@ -2,20 +2,22 @@
 
 Use case: review-test-results
 
-How the console lists the cases of a project and shows the latest e2e run of one case with its step screenshots (REQ-QA-001 to REQ-QA-006, REQ-QA-010, REQ-QA-011, REQ-QA-013).
+How the console lists the cases of a project with milestone/bead/assignee traceability, filters them, shows one case with a context-aware breadcrumb and its latest e2e run screenshots (REQ-QA-001 to REQ-QA-006, REQ-QA-010, REQ-QA-011, REQ-QA-013, REQ-QA-020, REQ-QA-021).
 
 ```mermaid
 flowchart TD
   subgraph qa[QA]
     start((Start))
     tests[Open Tests]
-    count[Activate a count]
+    filter[Filter by KPI, breakdown, milestone, assignee, or text]
     open[Open a case]
-    thumb[Open a thumbnail]
+    thumb[Open a thumbnail or return via breadcrumb]
   end
   subgraph server[Server]
     export{gin-qa export read?}
-    counts[Count cases by capability, type and effective result]
+    trace{Trace and Beads readable?}
+    enrich[Join milestones, epics, beads, assignees and by_milestone counts]
+    degrade[Set empty traceability and trace_unavailable true]
     hasCases{Any case?}
     run{Run named, inside the project, result.json readable?}
     steps[Read the steps; mark screenshots that are available images]
@@ -27,10 +29,10 @@ flowchart TD
   subgraph page[Console page]
     why[Show why: missing, too old, or error with Try again]
     empty[Show No test cases yet]
-    table[Show the tables and the list]
-    filtered[Filter the list, filters in the URL]
-    detail[Show the case, its requirements and bug]
-    runView[Show the steps with thumbnails]
+    table[Show KPI strip, collapsible breakdown, and cases table]
+    filtered[Filter the table, sync URL, remember Tests origin]
+    detail[Show top breadcrumb, header badges, traceability card, and spec]
+    runView[Show latest run badges and step thumbnails]
     noRun[Show the reason instead of the run]
     box[Show the screenshot large]
     finish(((End)))
@@ -38,12 +40,15 @@ flowchart TD
   start --> tests
   tests --> export
   export -->|2a no| why
-  export -->|2 yes| counts
-  counts --> hasCases
+  export -->|2 yes| trace
+  trace -->|yes| enrich
+  trace -->|2c no| degrade
+  enrich --> hasCases
+  degrade --> hasCases
   hasCases -->|2b no| empty
   hasCases -->|yes| table
-  table --> count
-  count --> filtered
+  table --> filter
+  filter --> filtered
   filtered --> open
   open --> detail
   detail --> run
