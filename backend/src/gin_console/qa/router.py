@@ -19,11 +19,20 @@ from gin_console.config import ProjectEntry, Settings
 from gin_console.milestones.models import MilestoneDetail
 from gin_console.milestones.source import GwRunner, MilestonesError, show_milestone
 from gin_console.projects.models import BlockError, EpicWorkflow
-from gin_console.qa.models import CaseExport, CaseList, QaErrorBody, Readiness, RunExport, Trends
+from gin_console.qa.models import (
+    CaseExport,
+    CaseList,
+    CaseMilestone,
+    QaErrorBody,
+    Readiness,
+    RunExport,
+    Trends,
+)
 from gin_console.qa.readiness import build_readiness
 from gin_console.qa.runs import read_screenshot
 from gin_console.qa.service import build_list, case_detail, find_case
 from gin_console.qa.source import GinQaRunner, QaError, load_cases, load_runs
+from gin_console.qa.traceability import CaseTraceability, build_traceability, cases_for_milestone
 from gin_console.qa.trends import WINDOWS, build_trends, window
 from gin_console.reports.models import ReportBead
 from gin_console.reports.source import read_beads
@@ -55,6 +64,7 @@ def build_router(
     runs = KeyedCache[tuple[str, date], RunExport](TTL, clock)
     on_refresh += [exports.clear, traces.clear, details.clear, gates.clear, runs.clear]
     gate_pool = ThreadPoolExecutor(max_workers=GATE_WORKERS, thread_name_prefix="qa-gates")
+    fetch_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="qa-fetch")
 
     def project_entry(request: Request, name: str | None) -> ProjectEntry:
         """A project the request may see (REQ-AUTH-007); 404 for any other, before a cache."""
@@ -67,12 +77,46 @@ def build_router(
         """The kept answer of `gin-qa cases export` (REQ-QA-003); raises QaError."""
         return exports.get(entry.name, lambda: load_cases(run_gin_qa, entry.path))
 
+    def trace_of(entry: ProjectEntry) -> Trace | None:
+        """The kept answer of `gin specs trace` (REQ-QA-020); None when it cannot be read."""
+        try:
+            return traces.get(entry.name, lambda: load_trace(run_gin, entry.path))
+        except RequirementsError:
+            return None
+
     def snapshot_of(entry: ProjectEntry) -> Snapshot | None:
         """The project's export snapshot; None when it cannot be read, so a bug keeps its id."""
         try:
             return snapshots.get(entry.path)
         except (BeadsError, RecursionError):
             return None
+
+    def export_and_trace(
+        entry: ProjectEntry, snap: Snapshot | None
+    ) -> tuple[CaseExport, Trace | None]:
+        """Run `gin specs trace` concurrently with `gin-qa cases export` when a snapshot exists."""
+        if snap is None:
+            return export_of(entry), None
+        trace_future = fetch_pool.submit(trace_of, entry)
+        try:
+            export = export_of(entry)
+        except QaError:
+            trace_future.cancel()
+            raise
+        return export, trace_future.result()
+
+    def trends_traceability(
+        entry: ProjectEntry,
+    ) -> tuple[dict[str, CaseTraceability], list[CaseMilestone], bool]:
+        """Traceability for Trends; degrades cleanly on snapshot, trace, or cases export failure."""
+        snap = snapshot_of(entry)
+        if snap is None:
+            return {}, [], True
+        try:
+            case_export, trace = export_and_trace(entry, snap)
+        except QaError:
+            return {}, [], True
+        return build_traceability(case_export, trace, snap)
 
     def gates_of(entry: ProjectEntry, epic_id: str) -> EpicWorkflow | BlockError:
         """The kept gates of an epic; a failed `gin state` is raised in the fetch, so it is not
@@ -96,20 +140,26 @@ def build_router(
     @router.get("/qa/cases", response_model=CaseList)
     def get_cases(request: Request, project: str | None = None) -> CaseList | JSONResponse:
         entry = project_entry(request, project)
+        snap = snapshot_of(entry)
         try:
-            return build_list(export_of(entry))
+            export, trace = export_and_trace(entry, snap)
         except QaError as exc:
             return failure(exc)
+        trace_map, _, unavailable = build_traceability(export, trace, snap)
+        return build_list(export, trace_map, unavailable)
 
     @router.get("/qa/cases/{project}/{case_id}")
     def get_case(request: Request, project: str, case_id: str) -> JSONResponse:
-        """One case with its bug and latest run (REQ-QA-004); `bug_detail` is sent as `bug`."""
+        """One case with its bug, traceability and latest run (REQ-QA-004); `bug_detail` is sent as
+        `bug`."""
         entry = project_entry(request, project)
+        snap = snapshot_of(entry)
         try:
-            export = export_of(entry)
+            export, trace = export_and_trace(entry, snap)
         except QaError as exc:
             return failure(exc)
-        found = case_detail(export, snapshot_of(entry), entry, case_id)
+        trace_map, _, unavailable = build_traceability(export, trace, snap)
+        found = case_detail(export, snap, entry, case_id, trace_map, unavailable)
         if found is None:
             raise HTTPException(status_code=404)
         return JSONResponse(found.model_dump(mode="json", by_alias=True, exclude={"bug"}))
@@ -183,10 +233,11 @@ def build_router(
         days: int = 30,
         tz: str = "UTC",
         capability: str | None = None,
+        milestone: str | None = None,
     ) -> Trends | JSONResponse:
         """The pass rate, flaky cases and time to fix of the last `days` local days (REQ-QA-014).
-        The project and the window are checked before the cache; the capability filter applies
-        after it, so it reads no new export."""
+        The project and the window are checked before the cache; the capability and milestone
+        filters apply after it, so they read no new runs export."""
         entry = project_entry(request, project)
         if days not in WINDOWS:
             raise HTTPException(status_code=422, detail="days must be 7, 30 or 90")
@@ -201,6 +252,19 @@ def build_router(
             )
         except QaError as exc:
             return failure(exc)
-        return build_trends(export, win, zone, capability or None)
+        trace_map, milestones, unavailable = trends_traceability(entry)
+        milestone_id = milestone or None
+        allowed_cases: set[str] | None = None
+        if milestone_id is not None:
+            allowed_cases = set() if unavailable else cases_for_milestone(trace_map, milestone_id)
+        return build_trends(
+            export,
+            win,
+            zone,
+            capability or None,
+            allowed_cases=allowed_cases,
+            milestones=milestones,
+            trace_unavailable=unavailable,
+        )
 
     return router

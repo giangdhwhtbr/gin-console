@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from fake_bd import FakeBd
-from fake_export import bead, write_export
+from fake_export import bead, dep, write_export
+from fake_gin import FakeGin, req, trace
 from fake_gin_qa import EXPORT, FakeGinQa, case, export
 from fake_git import FakeGit
 from fastapi.testclient import TestClient
@@ -17,6 +18,7 @@ from test_auth_api import auth_app, sign_in
 from gin_console.app import create_app
 from gin_console.config import ProjectEntry, Settings
 from gin_console.qa.source import QaError
+from gin_console.requirements.source import RequirementsError
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
 NOT_FOUND = {"error": "not found"}
@@ -30,7 +32,9 @@ class Clock:
         return self.now
 
 
-def make(tmp_path: Path, fake: Any, clock: Clock | None = None) -> TestClient:
+def make(
+    tmp_path: Path, fake: Any, clock: Clock | None = None, run_gin: Any = None
+) -> TestClient:
     """Projects `alpha` and `beta`, and `gone` whose directory is missing."""
     for name in ("alpha", "beta", "dist"):
         (tmp_path / name).mkdir(exist_ok=True)
@@ -43,6 +47,7 @@ def make(tmp_path: Path, fake: Any, clock: Clock | None = None) -> TestClient:
         settings,
         static_dir=tmp_path / "dist",
         run_gin_qa=fake,
+        run_gin=run_gin or FakeGin({"trace": trace()}),
         clock=clock or Clock(),
         run_bd=FakeBd(),
         run_git=FakeGit(),
@@ -86,11 +91,17 @@ def test_qa_001_rows_and_counts(tmp_path: Path) -> None:
         "reqs": ["REQ-UI-001"],
         "bug": None,
         "file": "qa/cases/ui/TC-UI-001.e2e.md",
+        "milestones": [],
+        "epics": [],
+        "beads": [],
+        "assignees": [],
     }
     assert body["counts"] == {
         "by_capability": [counts("beads", not_run=1), counts("ui", passed=1, outdated=1)],
         "by_type": [counts("api", outdated=1), counts("e2e", passed=1, not_run=1)],
+        "by_milestone": [],
     }
+    assert body["trace_unavailable"] is True
 
 
 # REQ-QA-001: Unknown result and new keys
@@ -119,7 +130,11 @@ def test_qa_001_every_result(tmp_path: Path) -> None:
 # REQ-QA-001: a project without cases
 def test_qa_001_no_cases(tmp_path: Path) -> None:
     body = cases_of(make(tmp_path, FakeGinQa({EXPORT: export()}))).json()
-    assert body == {"cases": [], "counts": {"by_capability": [], "by_type": []}}
+    assert body == {
+        "cases": [],
+        "counts": {"by_capability": [], "by_type": [], "by_milestone": []},
+        "trace_unavailable": True,
+    }
 
 
 # REQ-QA-002: No gin-qa
@@ -167,7 +182,7 @@ def test_qa_002_unknown_project(tmp_path: Path) -> None:
 # REQ-QA-002: Hidden project
 def test_qa_002_hidden_project(tmp_path: Path) -> None:
     fake = FakeGinQa({EXPORT: export(case())})
-    app = auth_app(tmp_path, run_gin_qa=fake)
+    app = auth_app(tmp_path, run_gin_qa=fake, run_gin=FakeGin({"trace": trace()}))
     an = TestClient(app.app)
     sign_in(an, "an")  # may see only `a`
     assert an.get("/api/qa/cases", params={"project": "b"}).status_code == 404
@@ -280,12 +295,17 @@ def test_qa_004_failed_case_with_its_bug(tmp_path: Path) -> None:
         "effective_result": "failed",
         "reqs": ["REQ-UI-001"],
         "file": "qa/cases/ui/TC-UI-115.e2e.md",
+        "milestones": [],
+        "epics": [],
+        "beads": [],
+        "assignees": [],
         "preconditions": ["Signed in"],
         "steps": ["Open the page", "Click save"],
         "expected": ["It is saved"],
         "bug": {"id": "gin-console-3kd", "title": "Save fails", "status": "open", "priority": 1},
         "latest_run": None,
         "latest_run_reason": "no_run",
+        "trace_unavailable": False,
     }
 
 
@@ -348,3 +368,163 @@ def test_qa_004_latest_run(tmp_path: Path) -> None:
     }
     refused = detail(client, "TC-UI-122").json()
     assert (refused["latest_run"], refused["latest_run_reason"]) == (None, "invalid")
+
+
+def _trace_fixture(tmp_path: Path) -> tuple[FakeGinQa, FakeGin]:
+    """Project `alpha` with milestone `m-1`, epic `e-1`, track `e-1.1`, and cases."""
+    write_export(
+        tmp_path / "alpha",
+        [
+            bead("m-1", title="Release 1", issue_type="milestone"),
+            bead(
+                "e-1",
+                title="Tests UX",
+                issue_type="epic",
+                status="open",
+                assignee="Alice@x.io",
+                dependencies=[dep("e-1", "m-1", "parent-child")],
+            ),
+            bead(
+                "e-1.1",
+                title="Backend API",
+                issue_type="task",
+                status="in_progress",
+                assignee="Bob@x.io",
+                dependencies=[dep("e-1.1", "e-1", "parent-child")],
+            ),
+            bead(
+                "gin-console-3kd",
+                title="Save fails",
+                status="open",
+                priority=1,
+                issue_type="bug",
+            ),
+        ],
+    )
+    rows = export(
+        case(
+            "TC-UI-001",
+            type="api",
+            result="passed",
+            effective_result="outdated",
+            reqs=[{"id": "REQ-UI-010", "hash8": "1a2b3c4d"}],
+        ),
+        case(
+            "TC-UI-115",
+            result="failed",
+            effective_result="failed",
+            bug="gin-console-3kd",
+            reqs=[{"id": "REQ-UI-010", "hash8": "1a2b3c4d"}],
+        ),
+        case(
+            "TC-BEADS-001",
+            capability="beads",
+            result="not run",
+            effective_result="not run",
+            reqs=[],
+        ),
+    )
+    gin_trace = trace(
+        req(
+            "REQ-UI-010",
+            changes=[{"change": "c-1", "epic": "e-1", "op": "added"}],
+            beads=[{"id": "e-1.1", "title": "Backend API", "status": "open"}],
+        )
+    )
+    return FakeGinQa({EXPORT: rows}), FakeGin({"trace": gin_trace})
+
+
+# REQ-QA-001, REQ-QA-020: Cases list includes traceability and by_milestone counts
+def test_req_qa_001_cases_include_traceability_and_by_milestone(tmp_path: Path) -> None:
+    qa_fake, gin_fake = _trace_fixture(tmp_path)
+    res = cases_of(make(tmp_path, qa_fake, run_gin=gin_fake))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["trace_unavailable"] is False
+    by_id = {row["id"]: row for row in body["cases"]}
+    assert by_id["TC-UI-001"]["milestones"] == [{"id": "m-1", "title": "Release 1"}]
+    assert by_id["TC-UI-001"]["epics"] == [
+        {"id": "e-1", "title": "Tests UX", "status": "open", "assignee": "alice"}
+    ]
+    assert by_id["TC-UI-001"]["beads"] == [
+        {
+            "id": "e-1.1",
+            "title": "Backend API",
+            "status": "in_progress",
+            "issue_type": "task",
+            "assignee": "bob",
+        }
+    ]
+    assert by_id["TC-UI-001"]["assignees"] == ["alice", "bob"]
+    assert by_id["TC-BEADS-001"]["milestones"] == []
+    assert by_id["TC-BEADS-001"]["assignees"] == []
+    assert body["counts"]["by_milestone"] == [
+        {"id": "m-1", **counts("Release 1", failed=1, outdated=1)},
+        {"id": None, **counts("No milestone", not_run=1)},
+    ]
+
+
+# REQ-QA-020: Trace failure degrades gracefully to 200 with trace_unavailable=True
+def test_req_qa_020_trace_failure_degrades_gracefully(tmp_path: Path) -> None:
+    qa_fake, _ = _trace_fixture(tmp_path)
+    failing_gin = FakeGin({"trace": RequirementsError("gin specs trace failed")})
+    res = cases_of(make(tmp_path, qa_fake, run_gin=failing_gin))
+    assert res.status_code == 200
+    body = res.json()
+    assert body["trace_unavailable"] is True
+    assert len(body["cases"]) == 3
+    assert all(
+        row["milestones"] == []
+        and row["epics"] == []
+        and row["beads"] == []
+        and row["assignees"] == []
+        for row in body["cases"]
+    )
+    assert body["counts"]["by_milestone"] == []
+
+
+# REQ-QA-004, REQ-QA-020: Case detail includes traceability alongside bug
+def test_req_qa_004_case_detail_includes_traceability(tmp_path: Path) -> None:
+    qa_fake, gin_fake = _trace_fixture(tmp_path)
+    res = detail(make(tmp_path, qa_fake, run_gin=gin_fake), "TC-UI-115")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["trace_unavailable"] is False
+    assert body["bug"] == {
+        "id": "gin-console-3kd",
+        "title": "Save fails",
+        "status": "open",
+        "priority": 1,
+    }
+    assert body["milestones"] == [{"id": "m-1", "title": "Release 1"}]
+    assert body["epics"] == [
+        {"id": "e-1", "title": "Tests UX", "status": "open", "assignee": "alice"}
+    ]
+    assert body["beads"] == [
+        {
+            "id": "e-1.1",
+            "title": "Backend API",
+            "status": "in_progress",
+            "issue_type": "task",
+            "assignee": "bob",
+        }
+    ]
+    assert body["assignees"] == ["alice", "bob"]
+
+
+# REQ-QA-001, REQ-QA-020: Cold cache runs cases export and specs trace concurrently
+def test_req_qa_020_concurrent_export_and_trace_fetch(tmp_path: Path) -> None:
+    write_export(tmp_path / "alpha", [bead("m-1", title="Release 1", issue_type="milestone")])
+    barrier = threading.Barrier(2, timeout=2.0)
+
+    def sync_qa(args: list[str], cwd: Path) -> Any:
+        barrier.wait()
+        return export(case("TC-UI-001"))
+
+    def sync_gin(args: list[str], cwd: Path) -> Any:
+        barrier.wait()
+        return trace()
+
+    res = cases_of(make(tmp_path, sync_qa, run_gin=sync_gin))
+    assert res.status_code == 200
+    assert res.json()["trace_unavailable"] is False

@@ -6,7 +6,14 @@ from zoneinfo import ZoneInfo
 import pytest
 from fake_gin_qa import run_record
 
-from gin_console.qa.models import ExportRun, FixStats, RunExport
+from gin_console.qa.models import (
+    CaseMilestone,
+    ExportRun,
+    FixStats,
+    RunExport,
+    TrendsSummary,
+    VolumePoint,
+)
 from gin_console.qa.trends import (
     build_trends,
     flaky,
@@ -339,3 +346,93 @@ def test_qa_014_empty_runs() -> None:
     assert trends.pass_rate == [] and trends.flaky == [] and trends.still_failing == []
     assert trends.time_to_fix.overall == FixStats(fixes=0, median_seconds=None)
     assert trends.time_to_fix.by_capability == []
+    assert trends.summary == TrendsSummary(
+        total_runs=0,
+        passed=0,
+        failed=0,
+        pass_rate=None,
+        flaky_count=0,
+        still_failing_count=0,
+        median_fix_seconds=None,
+        fixes=0,
+    )
+    assert len(trends.volume) == 7
+    assert all(p.passed == 0 and p.failed == 0 for p in trends.volume)
+
+
+# REQ-QA-022: Summary and daily volume across two days
+def test_req_qa_022_summary_and_volume_across_days() -> None:
+    win = window(7, UTC_ZONE, datetime(2026, 12, 29, 12, 0, tzinfo=UTC))
+    export = RunExport(
+        runs=[
+            run("TC-UI-001", "failed", "2026-12-28T09:00:00Z"),
+            run("TC-UI-001", "passed", "2026-12-28T09:30:00Z"),  # 1800s fix + 1 flip
+            run("TC-UI-002", "passed", "2026-12-28T10:00:00Z"),
+            run("TC-UI-003", "passed", "2026-12-28T11:00:00Z"),
+            run("TC-UI-004", "blocked", "2026-12-28T12:00:00Z"),  # ignored
+            run("TC-UI-002", "passed", "2026-12-29T08:00:00Z"),
+            run("TC-UI-003", "passed", "2026-12-29T09:00:00Z"),
+        ]
+    )
+    trends = build_trends(export, win, UTC_ZONE, None)
+    assert trends.summary == TrendsSummary(
+        total_runs=6,
+        passed=5,
+        failed=1,
+        pass_rate=0.833,
+        flaky_count=1,
+        still_failing_count=0,
+        median_fix_seconds=1800.0,
+        fixes=1,
+    )
+    assert trends.volume == [
+        VolumePoint(date="2026-12-23", passed=0, failed=0),
+        VolumePoint(date="2026-12-24", passed=0, failed=0),
+        VolumePoint(date="2026-12-25", passed=0, failed=0),
+        VolumePoint(date="2026-12-26", passed=0, failed=0),
+        VolumePoint(date="2026-12-27", passed=0, failed=0),
+        VolumePoint(date="2026-12-28", passed=3, failed=1),
+        VolumePoint(date="2026-12-29", passed=2, failed=0),
+    ]
+
+
+# REQ-QA-014: allowed_cases scopes every trends section while keeping milestones
+def test_req_qa_014_allowed_cases_scopes_every_section() -> None:
+    export = RunExport(
+        runs=[
+            run("TC-UI-001", "failed", "2026-11-26T09:00:00Z"),
+            run("TC-UI-001", "passed", "2026-11-26T10:00:00Z"),
+            run("TC-BEADS-001", "failed", "2026-11-26T11:00:00Z", capability="beads", bug="b-1"),
+        ]
+    )
+    win = window(7, UTC_ZONE, NOW)
+    all_ms = [
+        CaseMilestone(id="m-1", title="Release 1"),
+        CaseMilestone(id="m-2", title="Release 2"),
+    ]
+    trends = build_trends(
+        export,
+        win,
+        UTC_ZONE,
+        None,
+        allowed_cases={"TC-UI-001"},
+        milestones=all_ms,
+        trace_unavailable=False,
+    )
+    assert trends.milestones == all_ms
+    assert trends.trace_unavailable is False
+    assert trends.summary == TrendsSummary(
+        total_runs=2,
+        passed=1,
+        failed=1,
+        pass_rate=0.5,
+        flaky_count=1,
+        still_failing_count=0,
+        median_fix_seconds=3600.0,
+        fixes=1,
+    )
+    assert [r.name for r in trends.pass_rate] == ["ui"]
+    assert [f.case for f in trends.flaky] == ["TC-UI-001"]
+    assert trends.still_failing == []
+    by_day = {p.date: (p.passed, p.failed) for p in trends.volume}
+    assert by_day["2026-11-26"] == (1, 1)

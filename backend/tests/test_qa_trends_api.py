@@ -6,23 +6,26 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from fake_gin_qa import FakeGinQa, run_record, runs_args, runs_export
+from fake_export import bead, dep, write_export
+from fake_gin import FakeGin, req, trace
+from fake_gin_qa import EXPORT, FakeGinQa, case, export, run_record, runs_args, runs_export
 from fastapi.testclient import TestClient
 from test_auth_api import auth_app, sign_in
 from test_qa_api import Clock, make
 
 from gin_console.qa.source import QaError
+from gin_console.requirements.source import RequirementsError
 
 SINCE_30 = "2026-10-30"  # 30 days ending 2026-11-28 in UTC
 # starts 2026-11-22 00:00+07, which is 2026-11-21 in UTC
 HCM_7: dict[str, Any] = {"days": 7, "tz": "Asia/Ho_Chi_Minh"}
 
 
-def make_today(tmp_path: Path, fake: Any) -> TestClient:
+def make_today(tmp_path: Path, fake: Any, run_gin: Any = None) -> TestClient:
     """The projects of the qa tests, on 2026-11-28 at 05:00 UTC (12:00 in Ho Chi Minh)."""
     clock = Clock()
     clock.now = datetime(2026, 11, 28, 5, 0, tzinfo=UTC)
-    return make(tmp_path, fake, clock)
+    return make(tmp_path, fake, clock, run_gin=run_gin)
 
 
 def trends_of(client: TestClient, project: str = "alpha", **params: Any) -> Any:
@@ -51,7 +54,7 @@ def test_qa_014_window_in_the_browsers_zone(tmp_path: Path) -> None:
     assert [(p["date"], p["passed"]) for p in points if p["passed"]] == [("2026-11-22", 1)]
 
 
-# REQ-QA-014, REQ-QA-015, REQ-QA-016, REQ-QA-017: the 200 shape with every section
+# REQ-QA-014, REQ-QA-015, REQ-QA-016, REQ-QA-017, REQ-QA-022: the 200 shape with every section
 def test_qa_014_response_shape(tmp_path: Path) -> None:
     rows = [
         ui("failed", "2026-11-26T09:00:00Z"),
@@ -65,6 +68,10 @@ def test_qa_014_response_shape(tmp_path: Path) -> None:
     assert list(body) == [
         "days",
         "tz",
+        "summary",
+        "volume",
+        "milestones",
+        "trace_unavailable",
         "pass_rate",
         "flaky",
         "time_to_fix",
@@ -72,6 +79,22 @@ def test_qa_014_response_shape(tmp_path: Path) -> None:
         "problems",
     ]
     assert (len(body["days"]), body["tz"], body["problems"]) == (30, "UTC", [])
+    assert body["summary"] == {
+        "total_runs": 3,
+        "passed": 1,
+        "failed": 2,
+        "pass_rate": 0.333,
+        "flaky_count": 1,
+        "still_failing_count": 1,
+        "median_fix_seconds": 3600.0,
+        "fixes": 1,
+    }
+    assert len(body["volume"]) == 30
+    assert [v for v in body["volume"] if v["passed"] or v["failed"]] == [
+        {"date": "2026-11-26", "passed": 1, "failed": 2}
+    ]
+    assert body["milestones"] == []
+    assert body["trace_unavailable"] is True
     assert [row["name"] for row in body["pass_rate"]] == ["beads", "ui"]
     assert body["flaky"] == [
         {
@@ -136,14 +159,25 @@ def test_qa_014_unknown_project(tmp_path: Path) -> None:
 
 # REQ-QA-014: a project hidden by auth is 404 and gin-qa does not run
 def test_qa_014_hidden_project(tmp_path: Path) -> None:
-    fake = FakeGinQa({runs_args(SINCE_30): runs_export(ui("passed", "2026-11-26T10:00:00Z"))})
-    app = auth_app(tmp_path, clock=lambda: datetime(2026, 11, 28, 5, tzinfo=UTC), run_gin_qa=fake)
+    fake = FakeGinQa(
+        {
+            runs_args(SINCE_30): runs_export(ui("passed", "2026-11-26T10:00:00Z")),
+            EXPORT: export(),
+        }
+    )
+    app = auth_app(
+        tmp_path,
+        clock=lambda: datetime(2026, 11, 28, 5, tzinfo=UTC),
+        run_gin_qa=fake,
+        run_gin=FakeGin({"trace": trace()}),
+    )
     an = TestClient(app.app)
     sign_in(an, "an")  # may see only `a`
     assert trends_of(an, "b").status_code == 404
     assert fake.calls == []
     assert trends_of(an, "a").status_code == 200
-    assert [cwd for _, cwd in fake.calls] == [tmp_path / "a"]
+    assert {cwd for _, cwd in fake.calls} == {tmp_path / "a"}
+    assert [cwd for args, cwd in fake.calls if args[0] == "runs"] == [tmp_path / "a"]
 
 
 # REQ-QA-014: gin-qa is not installed
@@ -306,3 +340,110 @@ def test_qa_017_median_and_open_streak_over_http(tmp_path: Path) -> None:
         ("TC-BEADS-001", "gin-console-3kd")
     ]
     assert body["still_failing"][0]["failing_since"].startswith("2026-11-26T12:00:00")
+
+
+def _milestone_trends_fixture(tmp_path: Path) -> tuple[FakeGinQa, FakeGin]:
+    """`TC-UI-001` in `m-1` ("Release 1") and `TC-BEADS-001` in `m-2` ("Release 2")."""
+    write_export(
+        tmp_path / "alpha",
+        [
+            bead("m-1", title="Release 1", issue_type="milestone"),
+            bead("m-2", title="Release 2", issue_type="milestone"),
+            bead(
+                "e-1",
+                issue_type="epic",
+                dependencies=[dep("e-1", "m-1", "parent-child")],
+            ),
+            bead(
+                "e-2",
+                issue_type="epic",
+                dependencies=[dep("e-2", "m-2", "parent-child")],
+            ),
+        ],
+    )
+    cases_data = export(
+        case("TC-UI-001", reqs=[{"id": "REQ-UI-001", "hash8": "1111"}]),
+        case("TC-BEADS-001", capability="beads", reqs=[{"id": "REQ-BEADS-001", "hash8": "2222"}]),
+    )
+    runs_data = runs_export(
+        ui("failed", "2026-11-26T09:00:00Z", "TC-UI-001"),
+        ui("passed", "2026-11-26T10:00:00Z", "TC-UI-001"),
+        ui("failed", "2026-11-26T12:00:00Z", "TC-BEADS-001", capability="beads", bug="bd-1"),
+    )
+    gin_trace = trace(
+        req("REQ-UI-001", changes=[{"change": "c-1", "epic": "e-1", "op": "added"}]),
+        req("REQ-BEADS-001", changes=[{"change": "c-2", "epic": "e-2", "op": "modified"}]),
+    )
+    return FakeGinQa({runs_args(SINCE_30): runs_data, EXPORT: cases_data}), FakeGin(
+        {"trace": gin_trace}
+    )
+
+
+# REQ-QA-014, REQ-QA-022: Milestone filter scopes trends while returning all project milestones
+def test_req_qa_014_milestone_filter_scopes_trends(tmp_path: Path) -> None:
+    qa_fake, gin_fake = _milestone_trends_fixture(tmp_path)
+    res = trends_of(make_today(tmp_path, qa_fake, run_gin=gin_fake), days=30, milestone="m-1")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["trace_unavailable"] is False
+    assert body["milestones"] == [
+        {"id": "m-1", "title": "Release 1"},
+        {"id": "m-2", "title": "Release 2"},
+    ]
+    assert body["summary"] == {
+        "total_runs": 2,
+        "passed": 1,
+        "failed": 1,
+        "pass_rate": 0.5,
+        "flaky_count": 1,
+        "still_failing_count": 0,
+        "median_fix_seconds": 3600.0,
+        "fixes": 1,
+    }
+    assert [v for v in body["volume"] if v["passed"] or v["failed"]] == [
+        {"date": "2026-11-26", "passed": 1, "failed": 1}
+    ]
+    assert [row["name"] for row in body["pass_rate"]] == ["ui"]
+    assert [row["case"] for row in body["flaky"]] == ["TC-UI-001"]
+    assert body["time_to_fix"]["overall"] == {"fixes": 1, "median_seconds": 3600.0}
+    assert body["still_failing"] == []
+
+
+# REQ-QA-020: Trace failure returns 200 with trace_unavailable=True and empty milestone-scoped runs
+def test_req_qa_020_trends_milestone_under_trace_failure(tmp_path: Path) -> None:
+    qa_fake, _ = _milestone_trends_fixture(tmp_path)
+    failing_gin = FakeGin({"trace": RequirementsError("gin specs trace failed")})
+    client = make_today(tmp_path, qa_fake, run_gin=failing_gin)
+
+    scoped = trends_of(client, days=30, milestone="m-1")
+    assert scoped.status_code == 200
+    scoped_body = scoped.json()
+    assert scoped_body["trace_unavailable"] is True
+    assert scoped_body["milestones"] == []
+    assert scoped_body["summary"]["total_runs"] == 0
+    assert scoped_body["pass_rate"] == []
+
+    unscoped = trends_of(client, days=30)
+    assert unscoped.status_code == 200
+    unscoped_body = unscoped.json()
+    assert unscoped_body["trace_unavailable"] is True
+    assert unscoped_body["summary"]["total_runs"] == 3
+
+
+# REQ-QA-002, REQ-QA-020: cases export failure degrades trends traceability without failing 502
+def test_req_qa_002_trends_degrades_when_cases_export_fails(tmp_path: Path) -> None:
+    _, gin_fake = _milestone_trends_fixture(tmp_path)
+    runs_data = runs_export(ui("passed", "2026-11-26T10:00:00Z", "TC-UI-001"))
+    qa_fake = FakeGinQa(
+        {
+            runs_args(SINCE_30): runs_data,
+            EXPORT: QaError("gin-qa cases export failed"),
+        }
+    )
+    res = trends_of(make_today(tmp_path, qa_fake, run_gin=gin_fake), days=30)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["trace_unavailable"] is True
+    assert body["milestones"] == []
+    assert body["summary"]["total_runs"] == 1
+    assert body["summary"]["passed"] == 1

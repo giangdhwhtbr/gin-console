@@ -44,6 +44,26 @@ class CaseExport(BaseModel):
     cases: list[ExportCase]
 
 
+class CaseMilestone(BaseModel):
+    id: str
+    title: str
+
+
+class CaseEpic(BaseModel):
+    id: str
+    title: str | None = None
+    status: str | None = None
+    assignee: str | None = None
+
+
+class CaseBead(BaseModel):
+    id: str
+    title: str | None = None
+    status: str | None = None
+    issue_type: str | None = None
+    assignee: str | None = None
+
+
 class CaseRow(BaseModel):
     id: str
     title: str
@@ -55,6 +75,10 @@ class CaseRow(BaseModel):
     reqs: list[str]
     bug: str | None
     file: str
+    milestones: list[CaseMilestone] = Field(default_factory=list)
+    epics: list[CaseEpic] = Field(default_factory=list)
+    beads: list[CaseBead] = Field(default_factory=list)
+    assignees: list[str] = Field(default_factory=list)
 
 
 class CaseCounts(BaseModel):
@@ -70,14 +94,20 @@ class CaseCounts(BaseModel):
     total: int = 0
 
 
+class MilestoneCounts(CaseCounts):
+    id: str | None = None
+
+
 class Counts(BaseModel):
     by_capability: list[CaseCounts]
     by_type: list[CaseCounts]
+    by_milestone: list[MilestoneCounts] = Field(default_factory=list)
 
 
 class CaseList(BaseModel):
     cases: list[CaseRow]
     counts: Counts
+    trace_unavailable: bool = False
 
 
 class CaseBug(BaseModel):
@@ -116,6 +146,7 @@ class CaseDetail(CaseRow):
     bug_detail: CaseBug | None = Field(serialization_alias="bug")
     latest_run: LatestRun | None
     latest_run_reason: RunReason | None
+    trace_unavailable: bool = False
 
 
 class QaErrorBody(BaseModel):
@@ -247,9 +278,30 @@ class StillFailing(BaseModel):
     bug: str | None
 
 
+class VolumePoint(BaseModel):
+    date: str
+    passed: int
+    failed: int
+
+
+class TrendsSummary(BaseModel):
+    total_runs: int
+    passed: int
+    failed: int
+    pass_rate: float | None
+    flaky_count: int
+    still_failing_count: int
+    median_fix_seconds: float | None
+    fixes: int
+
+
 class Trends(BaseModel):
     days: list[date]
     tz: str
+    summary: TrendsSummary
+    volume: list[VolumePoint]
+    milestones: list[CaseMilestone] = Field(default_factory=list)
+    trace_unavailable: bool = False
     pass_rate: list[PassRateRow]
     flaky: list[FlakyCase]
     time_to_fix: TimeToFix

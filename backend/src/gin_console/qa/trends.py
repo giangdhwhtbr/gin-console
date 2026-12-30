@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from gin_console.qa.models import (
     CapabilityFix,
+    CaseMilestone,
     ExportRun,
     FixStats,
     FlakyCase,
@@ -21,6 +22,8 @@ from gin_console.qa.models import (
     StillFailing,
     TimeToFix,
     Trends,
+    TrendsSummary,
+    VolumePoint,
 )
 
 WINDOWS = (7, 30, 90)
@@ -44,14 +47,20 @@ def window(days: int, tz: ZoneInfo, now: datetime) -> Window:
     return Window(dates, start, end, start.date())
 
 
-def in_window(runs: Sequence[ExportRun], win: Window, capability: str | None) -> list[ExportRun]:
-    """The passed and failed runs inside the window, of one capability when given."""
+def in_window(
+    runs: Sequence[ExportRun],
+    win: Window,
+    capability: str | None,
+    allowed_cases: set[str] | None = None,
+) -> list[ExportRun]:
+    """The passed and failed runs inside the window, scoped by capability and case set."""
     return [
         run
         for run in runs
         if win.start <= run.at < win.end
         and run.result in COUNTED
         and (capability is None or run.capability == capability)
+        and (allowed_cases is None or run.case in allowed_cases)
     ]
 
 
@@ -144,14 +153,56 @@ def time_to_fix(runs: Sequence[ExportRun]) -> tuple[TimeToFix, list[StillFailing
     return fixes, still
 
 
-def build_trends(export: RunExport, win: Window, tz: ZoneInfo, capability: str | None) -> Trends:
-    runs = in_window(export.runs, win, capability)
+def run_volume(runs: Sequence[ExportRun], win: Window, tz: ZoneInfo) -> list[VolumePoint]:
+    """REQ-QA-022: daily passed and failed run counts across `win.days`, oldest first."""
+    counts: dict[date, list[int]] = defaultdict(lambda: [0, 0])
+    for run in runs:
+        counts[run.at.astimezone(tz).date()][run.result == "failed"] += 1
+    return [
+        VolumePoint(
+            date=each.isoformat(),
+            passed=counts[each][0] if each in counts else 0,
+            failed=counts[each][1] if each in counts else 0,
+        )
+        for each in win.days
+    ]
+
+
+def build_trends(
+    export: RunExport,
+    win: Window,
+    tz: ZoneInfo,
+    capability: str | None,
+    allowed_cases: set[str] | None = None,
+    milestones: Sequence[CaseMilestone] = (),
+    trace_unavailable: bool = False,
+) -> Trends:
+    runs = in_window(export.runs, win, capability, allowed_cases)
+    vol = run_volume(runs, win, tz)
+    passed = sum(point.passed for point in vol)
+    failed = sum(point.failed for point in vol)
+    total = passed + failed
+    flaky_rows = flaky(runs)
     fixes, still = time_to_fix(runs)
+    summary = TrendsSummary(
+        total_runs=total,
+        passed=passed,
+        failed=failed,
+        pass_rate=round(passed / total, 3) if total else None,
+        flaky_count=len(flaky_rows),
+        still_failing_count=len(still),
+        median_fix_seconds=fixes.overall.median_seconds,
+        fixes=fixes.overall.fixes,
+    )
     return Trends(
         days=win.days,
         tz=tz.key,
+        summary=summary,
+        volume=vol,
+        milestones=list(milestones),
+        trace_unavailable=trace_unavailable,
         pass_rate=pass_rate(runs, win, tz),
-        flaky=flaky(runs),
+        flaky=flaky_rows,
         time_to_fix=fixes,
         still_failing=still,
         problems=export.problems,
