@@ -54,7 +54,11 @@ describe("ChangesSection", () => {
   });
 
   it("REQ-REQUIREMENTS-016 open before archived, each in its own list with archived status pill and summary counts", () => {
-    show(listOf(row({ folder: "old", title: "Old one", archived: "2026-09-01" }), row()));
+    show(listOf(row({ folder: "old", title: "Old one", archived: "2026-09-01" }), row(), row({ folder: "c2", title: "Second open" })));
+    const summary = screen.getByRole("group", { name: "Change counts" });
+    expect(within(summary).getByText("Open").parentElement?.textContent).toBe("Open2");
+    expect(within(summary).getByText("Archived").parentElement?.textContent).toBe("Archived1");
+    expect(within(summary).getByText("Total").parentElement?.textContent).toBe("Total3");
     const open = screen.getByRole("heading", { name: "Open" }).closest("section");
     const archived = screen.getByRole("heading", { name: "Archived" }).closest("section");
     if (open === null || archived === null) throw new Error("no sections");
@@ -62,6 +66,23 @@ describe("ChangesSection", () => {
     expect(within(archived).getByText("Old one")).toBeTruthy();
     expect(within(archived).getByText(`Archived ${formatDate("2026-09-01")}`)).toBeTruthy();
     expect(open.compareDocumentPosition(archived) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("REQ-REQUIREMENTS-016 clicking an assignee chip filters changes by that assignee in the URL", async () => {
+    const user = userEvent.setup();
+    show(
+      listOf(
+        row({ folder: "c-1", title: "Checkout", assignee: "alice" }),
+        row({ folder: "c-2", title: "Billing", assignee: "bob" }),
+      ),
+    );
+    const chip = screen.getByRole("button", { name: "alice" });
+    expect(chip).toHaveAttribute("title", "Filter by alice");
+    await user.click(chip);
+    expect(window.location.search).toContain("assignee=alice");
+    expect(screen.getByText("Showing 1 of 2 changes")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Checkout" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Billing" })).toBeNull();
   });
 
   it("REQ-REQUIREMENTS-016 waived and none sign-offs render SignoffBadge labels", () => {

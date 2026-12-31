@@ -44,7 +44,7 @@ function assigneeOptions(changes: readonly ChangeRow[], active: string | null): 
   return list;
 }
 
-function ChangeItem({ project, row }: { project: string; row: ChangeRow }) {
+function ChangeItem({ project, row, onPickAssignee }: { project: string; row: ChangeRow; onPickAssignee: (assignee: string) => void }) {
   const milestone = row.milestone ?? null;
   const assignee = row.assignee ?? null;
   return (
@@ -97,9 +97,14 @@ function ChangeItem({ project, row }: { project: string; row: ChangeRow }) {
         {assignee !== null && assignee !== "" && (
           <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-xs">
             <span className="text-muted-foreground">Assignee</span>
-            <span className="inline-flex min-w-0 max-w-full items-center truncate rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">
+            <button
+              type="button"
+              title={`Filter by ${assignee}`}
+              onClick={() => onPickAssignee(assignee)}
+              className="inline-flex min-w-0 max-w-full cursor-pointer items-center truncate rounded-full border border-transparent bg-muted px-2 py-0.5 font-medium text-foreground hover:border-identity hover:text-identity"
+            >
               {assignee}
-            </span>
+            </button>
           </span>
         )}
       </div>
@@ -107,7 +112,17 @@ function ChangeItem({ project, row }: { project: string; row: ChangeRow }) {
   );
 }
 
-function Group({ title, project, rows }: { title: string; project: string; rows: readonly ChangeRow[] }) {
+function Group({
+  title,
+  project,
+  rows,
+  onPickAssignee,
+}: {
+  title: string;
+  project: string;
+  rows: readonly ChangeRow[];
+  onPickAssignee: (assignee: string) => void;
+}) {
   return (
     <section className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -121,7 +136,7 @@ function Group({ title, project, rows }: { title: string; project: string; rows:
       ) : (
         <ul className="flex flex-col gap-2.5">
           {rows.map((row) => (
-            <ChangeItem key={row.folder} project={project} row={row} />
+            <ChangeItem key={row.folder} project={project} row={row} onPickAssignee={onPickAssignee} />
           ))}
         </ul>
       )}
@@ -169,11 +184,13 @@ export function ChangesSection({ project, legacy, list, retry }: { project: stri
   const showNoMilestone = (!snapshotUnavailable && changes.some((c) => (c.milestone ?? null) === null)) || filters.milestone === NO_MILESTONE;
   const hasActiveFilters = filters.milestone !== null || filters.assignee !== null || filters.signoff !== null || filters.q.trim() !== "";
 
+  const pickAssignee = (assignee: string) => update({ ...filters, assignee });
+
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {notice}
       {snapshotNotice}
-      <div className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Change counts" className="flex flex-wrap gap-2">
         <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-sm">
           <span className="text-muted-foreground">Open</span>
           <span className="font-semibold text-state-progress tabular-nums">{openTotal}</span>
@@ -260,8 +277,8 @@ export function ChangesSection({ project, legacy, list, retry }: { project: stri
         </div>
       ) : (
         <>
-          <Group title="Open" project={project} rows={filtered.filter((c) => c.archived === null)} />
-          <Group title="Archived" project={project} rows={filtered.filter((c) => c.archived !== null)} />
+          <Group title="Open" project={project} rows={filtered.filter((c) => c.archived === null)} onPickAssignee={pickAssignee} />
+          <Group title="Archived" project={project} rows={filtered.filter((c) => c.archived !== null)} onPickAssignee={pickAssignee} />
         </>
       )}
     </div>
