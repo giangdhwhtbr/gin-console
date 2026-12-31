@@ -1,10 +1,11 @@
-export type ReportSection = "status" | "team" | "delivery" | "velocity" | "rework" | "bugs";
-export const SECTIONS: readonly ReportSection[] = ["status", "team", "delivery", "velocity", "rework", "bugs"];
+export type ReportSection = "status" | "team" | "delivery" | "velocity" | "burndown" | "rework" | "bugs";
+export const SECTIONS: readonly ReportSection[] = ["status", "team", "delivery", "velocity", "burndown", "rework", "bugs"];
 export const SECTION_LABELS: Record<ReportSection, string> = {
   status: "Status",
   team: "Team",
   delivery: "Delivery",
   velocity: "Velocity",
+  burndown: "Burndown",
   rework: "Rework",
   bugs: "Bugs",
 };

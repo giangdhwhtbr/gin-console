@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { entry, list } from "@/features/milestones/milestoneFixtures";
 import { bugsReport } from "./bugs/bugsFixtures";
-import { bugsHeadline, figures, headlines, statusHeadline, teamHeadline, velocityHeadline } from "./headlines";
+import { burndownReport, burndownSummary } from "./burndown/burndownFixtures";
+import { bugsHeadline, burndownHeadline, figures, headlines, statusHeadline, teamHeadline, velocityHeadline } from "./headlines";
 import { periodStatusReport, statusKpis, statusReport } from "./status/statusFixtures";
 import { teamReport, teamTotals } from "./team/teamFixtures";
 import { report } from "./reportFixtures";
@@ -88,5 +89,61 @@ describe("bugsHeadline", () => {
     [25, "25 open bugs"],
   ])("REQ-UI-095 bugs headline for %i open bugs", (n, text) => {
     expect(bugsHeadline(withOpen(n))).toEqual({ text, warn: false });
+  });
+});
+
+describe("burndownHeadline", () => {
+  it("REQ-UI-095 remaining points without warning when on track", () => {
+    const r = burndownReport({
+      today: "2026-11-13",
+      project_end: "2026-12-18",
+      summary: burndownSummary({ scope_points: 200, burned_points: 70, remaining_points: 130, overflow_days: 0 }),
+    });
+    expect(burndownHeadline(r)).toEqual({ text: "130 of 200 pts left", warn: false });
+  });
+
+  it("REQ-UI-095 fractional points format with one decimal", () => {
+    const r = burndownReport({
+      today: "2026-11-13",
+      project_end: "2026-12-18",
+      summary: burndownSummary({ scope_points: 40.5, burned_points: 28, remaining_points: 12.5, overflow_days: 0 }),
+    });
+    expect(burndownHeadline(r)).toEqual({ text: "12.5 of 40.5 pts left", warn: false });
+  });
+
+  it("REQ-UI-095 late warning when overflow_days is above 0", () => {
+    const r = burndownReport({
+      today: "2026-11-13",
+      project_end: "2026-12-18",
+      summary: burndownSummary({ scope_points: 200, burned_points: 70, remaining_points: 130, overflow_days: 12 }),
+    });
+    expect(burndownHeadline(r)).toEqual({ text: "130 of 200 pts left", warn: true });
+  });
+
+  it("REQ-UI-095 past-end warning when today is after project_end and points remain", () => {
+    const r = burndownReport({
+      today: "2026-12-21",
+      project_end: "2026-12-18",
+      summary: burndownSummary({ scope_points: 200, burned_points: 150, remaining_points: 50, overflow_days: 0 }),
+    });
+    expect(burndownHeadline(r)).toEqual({ text: "50 of 200 pts left", warn: true });
+  });
+
+  it("REQ-UI-095 all burned headline without warning when remaining_points is 0", () => {
+    const r = burndownReport({
+      today: "2026-12-21",
+      project_end: "2026-12-18",
+      summary: burndownSummary({ scope_points: 200, burned_points: 200, remaining_points: 0, overflow_days: 0 }),
+    });
+    expect(burndownHeadline(r)).toEqual({ text: "All 200 pts burned", warn: false });
+  });
+
+  it("REQ-UI-095 returns null when milestones are empty or scope_points is 0", () => {
+    expect(burndownHeadline(burndownReport({ milestones: [] }))).toBeNull();
+    expect(
+      burndownHeadline(
+        burndownReport({ summary: burndownSummary({ scope_points: 0, burned_points: 0, remaining_points: 0, overflow_days: 0 }) }),
+      ),
+    ).toBeNull();
   });
 });

@@ -15,9 +15,11 @@ import { fetchReport, ReportRequestError, type Report } from "./api";
 import { parseReportSearch, reportSearch, type Period, type ReportFilters, type Scope } from "./filters";
 import { fetchBugs, type BugsReport } from "./bugs/bugsApi";
 import { BugsSection } from "./bugs/BugsSection";
+import { fetchBurndown, type BurndownState } from "./burndown/burndownApi";
+import { BurndownSection } from "./burndown/BurndownSection";
 import { DeliverySection } from "./DeliverySection";
 import { Figures } from "./Figures";
-import { bugsHeadline, figures, headlines, statusHeadline, teamHeadline, velocityHeadline, type Headline } from "./headlines";
+import { bugsHeadline, burndownHeadline, figures, headlines, statusHeadline, teamHeadline, velocityHeadline, type Headline } from "./headlines";
 import { ReworkSection } from "./ReworkSection";
 import { ScopeSelect } from "./ScopeSelect";
 import { SectionLinks } from "./SectionLinks";
@@ -48,6 +50,7 @@ type StatusAnswer = { base: string; requested: Scope; value: SettledStatus };
 type SettledBugs = { status: "error"; message: string } | { status: "ok"; report: BugsReport };
 type LoadedBugs = { status: "loading" } | SettledBugs;
 type BugsAnswer = { base: string; requested: Scope; value: SettledBugs };
+type SettledBurndown = Exclude<BurndownState, { status: "loading" }>;
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -87,6 +90,8 @@ export function ReportsView({ section }: { section: ReportSection }) {
   const [known, setKnown] = useState<{ project: string; milestones: TeamMilestone[] } | null>(null);
   // the Milestones list of each project asked for (REQ-UI-095), or why the request failed
   const [lists, setLists] = useState<ReadonlyMap<string, MilestoneList | MilestonesError>>(new Map());
+  // the burndown report of each project asked for (REQ-UI-095, REQ-REPORTS-045), or why the request failed
+  const [burndowns, setBurndowns] = useState<ReadonlyMap<string, SettledBurndown>>(new Map());
   const { pathname, search } = useLocation();
   const filters = parseReportSearch(search);
   const { scope } = filters;
@@ -207,6 +212,30 @@ export function ReportsView({ section }: { section: ReportSection }) {
       return next;
     });
 
+  // REQ-UI-095, REQ-REPORTS-045: the burndown report of a single project is asked for once, whatever the section; the page reloads it on Refresh
+  const burndownSettled = burndowns.has(selected);
+  useEffect(() => {
+    if (selected === "" || burndownSettled) return;
+    let live = true;
+    const settle = (value: SettledBurndown) => {
+      if (live) setBurndowns((prev) => new Map(prev).set(selected, value));
+    };
+    fetchBurndown(selected).then(
+      (report) => settle({ status: "ok", report }),
+      (error: unknown) => settle({ status: "error", message: messageOf(error) }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [selected, burndownSettled]);
+  const burndown: BurndownState = burndowns.get(selected) ?? { status: "loading" };
+  const retryBurndown = () =>
+    setBurndowns((prev) => {
+      const next = new Map(prev);
+      next.delete(selected);
+      return next;
+    });
+
   const teamReport = team.status === "ok" ? team.report : null;
   // the forecast of the selected milestone; none while the list loads or after it failed (REQ-MILESTONE-UI-023)
   const chosen = teamReport === null ? null : selectedMilestone(teamReport);
@@ -249,6 +278,7 @@ export function ReportsView({ section }: { section: ReportSection }) {
 
   const statusReport = status.status === "ok" ? status.report : null;
   const bugsLoaded = bugs.status === "ok" ? bugs.report : null;
+  const burndownReport = burndown.status === "ok" ? burndown.report : null;
 
   const headlineFor = (value: ReportSection): Headline | null => {
     switch (value) {
@@ -258,6 +288,8 @@ export function ReportsView({ section }: { section: ReportSection }) {
         return teamReport === null ? null : teamHeadline(teamReport, finish);
       case "velocity":
         return list === null ? null : velocityHeadline(list.days_per_point);
+      case "burndown":
+        return burndownReport === null ? null : burndownHeadline(burndownReport);
       case "bugs":
         return bugsLoaded === null ? null : bugsHeadline(bugsLoaded);
       case "delivery":
@@ -382,6 +414,8 @@ export function ReportsView({ section }: { section: ReportSection }) {
               ) : (
                 <VelocityTab answer={answer} onRetry={retryList} selected={scopeId} />
               )
+            ) : section === "burndown" ? (
+              <BurndownSection project={selected} state={burndown} selected={scopeId} onRetry={retryBurndown} />
             ) : section === "delivery" ? (
               reportBody((report) => (
                 <>

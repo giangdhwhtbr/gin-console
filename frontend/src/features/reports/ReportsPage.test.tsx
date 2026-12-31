@@ -10,6 +10,7 @@ import { ReportsPage } from "./ReportsPage";
 import { useSections } from "./sectionStore";
 import { report } from "./reportFixtures";
 import { bugsReport } from "./bugs/bugsFixtures";
+import { burndownReport, burndownSummary } from "./burndown/burndownFixtures";
 import { periodStatusReport, statusReport as statusFixture } from "./status/statusFixtures";
 import type { StatusReport } from "./status/statusApi";
 import { teamReport as teamFixture, teamTotals } from "./team/teamFixtures";
@@ -44,6 +45,7 @@ const stub = (
   milestones: (url: URL) => Response | Promise<Response> = () => json(list([entry("m1")], { days_per_point: { value: 1.4, measured_epics: 6, assumed: false } })),
   status: (url: URL) => Response | Promise<Response> = (url) => json(statusFor(url)),
   bugs: (url: URL) => Response | Promise<Response> = () => json(bugsReport()),
+  burndown: (url: URL) => Response | Promise<Response> = (url) => json(burndownReport({ project: url.searchParams.get("project") ?? "alpha" })),
 ) => {
   const mock = vi.fn((input: RequestInfo | URL) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url, "http://localhost");
@@ -52,6 +54,7 @@ const stub = (
     if (url.pathname === "/api/reports/team") return Promise.resolve(team(url));
     if (url.pathname === "/api/reports/status") return Promise.resolve(status(url));
     if (url.pathname === "/api/reports/bugs") return Promise.resolve(bugs(url));
+    if (url.pathname === "/api/reports/burndown") return Promise.resolve(burndown(url));
     if (url.pathname === "/api/milestones") return Promise.resolve(milestones(url));
     if (url.pathname.startsWith("/api/milestones/")) return Promise.resolve(json(detail([])));
     return Promise.resolve(json({}, 404));
@@ -79,6 +82,7 @@ afterEach(() => {
 const teamCalls = (mock: ReturnType<typeof stub>) => requested(mock).filter((u) => u.startsWith("/api/reports/team"));
 const statusCalls = (mock: ReturnType<typeof stub>) => requested(mock).filter((u) => u.startsWith("/api/reports/status"));
 const bugsCalls = (mock: ReturnType<typeof stub>) => requested(mock).filter((u) => u.startsWith("/api/reports/bugs"));
+const burndownCalls = (mock: ReturnType<typeof stub>) => requested(mock).filter((u) => u.startsWith("/api/reports/burndown"));
 const reportCalls = (mock: ReturnType<typeof stub>) => requested(mock).filter((u) => u.startsWith("/api/reports?"));
 const milestoneCalls = (mock: ReturnType<typeof stub>) => requested(mock).filter((u) => u.startsWith("/api/milestones"));
 
@@ -407,15 +411,15 @@ describe("ReportsPage", () => {
     expect(milestoneCalls(mock)).toHaveLength(2);
   });
 
-  it("REQ-UI-095 the row of links reads Status, Team, Delivery, Velocity, Rework and Bugs, each going to its path with the same query", async () => {
+  it("REQ-UI-095 the row of links reads Status, Team, Delivery, Velocity, Burndown, Rework and Bugs, each going to its path with the same query", async () => {
     stub();
     open("/reports/delivery?project=alpha&days=7");
     await screen.findByText("Beads closed");
     const links = within(screen.getByRole("navigation", { name: "Report sections" })).getAllByRole("link");
-    const order = ["Status", "Team", "Delivery", "Velocity", "Rework", "Bugs"];
+    const order = ["Status", "Team", "Delivery", "Velocity", "Burndown", "Rework", "Bugs"];
     links.forEach((l, i) => expect(l.textContent?.startsWith(order[i])).toBe(true));
     expect(links.map((l) => l.getAttribute("href"))).toEqual(
-      ["status", "team", "delivery", "velocity", "rework", "bugs"].map((s) => `/reports/${s}?project=alpha&days=7`),
+      ["status", "team", "delivery", "velocity", "burndown", "rework", "bugs"].map((s) => `/reports/${s}?project=alpha&days=7`),
     );
     expect(links[2]).toHaveAttribute("aria-current", "page");
   });
@@ -445,7 +449,7 @@ describe("ReportsPage", () => {
   });
 
   it("REQ-REPORTS-033 every section shows the scope select, and the page shows no tokens, cost or budget", async () => {
-    for (const section of ["status", "team", "delivery", "velocity", "rework", "bugs"]) {
+    for (const section of ["status", "team", "delivery", "velocity", "burndown", "rework", "bugs"]) {
       stub();
       open(`/reports/${section}?project=alpha&milestone=m2`);
       expect(await scopeSelect()).toHaveDisplayValue("Milestone two");
@@ -862,8 +866,14 @@ describe("ReportsPage", () => {
     expect(row.closest(".lg\\:group-data-\\[sidebar\\=expanded\\]\\/shell\\:hidden")).not.toBeNull();
     const { result } = renderHook(() => useSections());
     await waitFor(() => expect(result.current.sections.find((s) => s.section === "delivery")?.headline).not.toBe(""));
+    await waitFor(() => expect(result.current.sections.find((s) => s.section === "burndown")?.headline).toBe("130 of 200 pts left"));
     expect(result.current.selected).toBe("delivery");
-    expect(result.current.sections.map((s) => s.section)).toEqual(["status", "team", "delivery", "velocity", "rework", "bugs"]);
+    expect(result.current.sections.map((s) => s.section)).toEqual(["status", "team", "delivery", "velocity", "burndown", "rework", "bugs"]);
+    expect(result.current.sections.find((s) => s.section === "burndown")).toMatchObject({
+      headline: "130 of 200 pts left",
+      warn: true,
+      href: "/reports/burndown?project=alpha&days=7",
+    });
     expect(result.current.sections.find((s) => s.section === "rework")?.href).toBe("/reports/rework?project=alpha&days=7");
   });
 
@@ -873,7 +883,7 @@ describe("ReportsPage", () => {
     const view = render(<ReportsPage />);
     await screen.findByRole("navigation", { name: "Report sections" });
     const { result } = renderHook(() => useSections());
-    expect(result.current.sections).toHaveLength(6);
+    expect(result.current.sections).toHaveLength(7);
     view.unmount();
     expect(result.current.sections).toHaveLength(0);
   });
@@ -882,5 +892,97 @@ describe("ReportsPage", () => {
     stub();
     open("/reports/rework?project=alpha&days=30");
     await waitFor(() => expect(document.title).toBe("Reports · Rework · alpha · gin-console"));
+  });
+
+  it("REQ-UI-095 REQ-UI-088 burndown section and headline: switching from Velocity to Burndown fetches once and renders headline with warning", async () => {
+    const mock = stub();
+    open("/reports/velocity?project=alpha&milestone=m2");
+    const burndownLink = await screen.findByRole("link", { name: /Burndown\s*130 of 200 pts left/ });
+    expect(burndownLink.querySelector("svg")).not.toBeNull();
+    await userEvent.click(burndownLink);
+    expect(at()).toBe("/reports/burndown?project=alpha&milestone=m2");
+    const panel = await screen.findByRole("region", { name: "Burndown" });
+    expect(await within(panel).findByRole("heading", { name: "Milestones & forecast" })).toBeInTheDocument();
+    expect(sectionLink(/^Burndown/)).toHaveAttribute("aria-current", "page");
+    await userEvent.click(sectionLink(/^Delivery/));
+    await screen.findByText("Beads closed");
+    await userEvent.click(sectionLink(/^Burndown/));
+    await within(await screen.findByRole("region", { name: "Burndown" })).findByRole("heading", { name: "Milestones & forecast" });
+    expect(burndownCalls(mock)).toEqual(["/api/reports/burndown?project=alpha"]);
+  });
+
+  it("REQ-UI-095 the Burndown headline is absent while the burndown report loads and after it fails", async () => {
+    stub(undefined, undefined, undefined, undefined, undefined, () => new Promise<Response>(() => {}));
+    open("/reports/burndown?project=alpha&milestone=m2");
+    expect(await screen.findByText("Loading burndown…")).toBeInTheDocument();
+    expect(sectionLink(/^Burndown$/)).toHaveAccessibleName("Burndown");
+    cleanup();
+    stub(undefined, undefined, undefined, undefined, undefined, () => json({ error: "burndown boom" }, 502));
+    open("/reports/burndown?project=alpha&milestone=m2");
+    expect(await screen.findByText("burndown boom")).toBeInTheDocument();
+    expect(sectionLink(/^Burndown$/)).toHaveAccessibleName("Burndown");
+  });
+
+  it("REQ-REPORTS-033 burndown marks selected milestone and keeps single fetch when scope changes", async () => {
+    const mock = stub();
+    open("/reports/burndown?project=alpha&milestone=m2");
+    const panel = await screen.findByRole("region", { name: "Burndown" });
+    await within(panel).findByRole("heading", { name: "Milestones & forecast" });
+    const rows = () => within(panel).getAllByRole("row").slice(1);
+    expect(rows().map((r) => r.getAttribute("aria-current"))).toEqual([null, "true", null]);
+
+    await userEvent.selectOptions(await scopeSelect(), "Milestone one");
+    expect(at()).toBe("/reports/burndown?project=alpha&milestone=m1");
+    expect(rows().map((r) => r.getAttribute("aria-current"))).toEqual(["true", null, null]);
+
+    await userEvent.selectOptions(await scopeSelect(), "Last 7 days");
+    expect(at()).toBe("/reports/burndown?project=alpha&days=7");
+    expect(rows().filter((r) => r.hasAttribute("aria-current"))).toHaveLength(0);
+    expect(burndownCalls(mock)).toEqual(["/api/reports/burndown?project=alpha"]);
+  });
+
+  it("REQ-REPORTS-050 Failure: retries after 502 and renders the Burndown section", async () => {
+    let calls = 0;
+    const mock = stub(undefined, undefined, undefined, undefined, undefined, () =>
+      ++calls === 1 ? json({ error: "burndown boom" }, 502) : json(burndownReport()),
+    );
+    open("/reports/burndown?project=alpha&milestone=m2");
+    expect(await screen.findByText("The burndown report could not be loaded")).toBeInTheDocument();
+    expect(screen.getByText("burndown boom")).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(burndownCalls(mock)).toEqual(["/api/reports/burndown?project=alpha"]);
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { name: "Milestones & forecast" })).toBeInTheDocument();
+    expect(burndownCalls(mock)).toHaveLength(2);
+  });
+
+  it("REQ-REPORTS-050 burndown stale response ignored on project switch", async () => {
+    let releaseAlpha: (response: Response) => void = () => {};
+    let sentAlpha = false;
+    const betaReport = burndownReport({
+      project: "beta",
+      summary: burndownSummary({ scope_points: 50, scope_at_start: 50, burned_points: 30, remaining_points: 20, overflow_days: 0 }),
+    });
+    const staleAlphaReport = burndownReport({
+      project: "alpha",
+      summary: burndownSummary({ scope_points: 999, scope_at_start: 999, burned_points: 0, remaining_points: 999, overflow_days: 50 }),
+    });
+    stub(undefined, undefined, undefined, undefined, undefined, (url) =>
+      url.searchParams.get("project") === "alpha"
+        ? new Promise<Response>((resolve) => {
+            releaseAlpha = resolve;
+            sentAlpha = true;
+          })
+        : json(betaReport),
+    );
+    open("/reports/burndown?project=alpha&milestone=m2");
+    await waitFor(() => expect(sentAlpha).toBe(true));
+    act(() => navigate("/reports/burndown?project=beta&milestone=m2"));
+    expect(await screen.findByRole("link", { name: /Burndown\s*20 of 50 pts left/ })).toBeInTheDocument();
+    expect(await screen.findByText("50 pts")).toBeInTheDocument();
+    releaseAlpha(json(staleAlphaReport));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByRole("link", { name: /Burndown\s*20 of 50 pts left/ })).toBeInTheDocument();
+    expect(screen.queryByText(/999/)).toBeNull();
   });
 });

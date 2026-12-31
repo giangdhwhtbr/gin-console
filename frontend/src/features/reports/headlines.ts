@@ -4,6 +4,7 @@ import type { DaysPerPoint, MilestoneList } from "@/features/milestones/api";
 import { oneDecimal, plural } from "@/features/milestones/format";
 import type { Report } from "./api";
 import type { BugsReport } from "./bugs/bugsApi";
+import type { BurndownReport } from "./burndown/burndownApi";
 import { formatDays, formatPercent } from "./format";
 import type { ReportSection } from "./sections";
 import { selectedStatusMilestone, type StatusReport } from "./status/statusApi";
@@ -68,4 +69,17 @@ export function figures(section: ReportSection, report: Report): [string, string
 export function bugsHeadline(report: BugsReport): Headline {
   const open = report.figures.open_now;
   return { text: open === 0 ? "No open bugs" : plural(open, "open bug"), warn: false };
+}
+
+const formatPoints = (value: number): string => (Number.isInteger(value) ? String(value) : value.toFixed(1));
+
+/** REQ-UI-095: the Burndown section headline summarizes remaining points and warns when forecast overflows or today is past project end. */
+export function burndownHeadline(report: BurndownReport): Headline | null {
+  const { summary } = report;
+  if (report.milestones.length === 0 || summary.scope_points === 0) return null;
+  if (summary.remaining_points === 0) {
+    return { text: `All ${formatPoints(summary.scope_points)} pts burned`, warn: false };
+  }
+  const warn = summary.overflow_days > 0 || (report.project_end !== null && report.today > report.project_end);
+  return { text: `${formatPoints(summary.remaining_points)} of ${formatPoints(summary.scope_points)} pts left`, warn };
 }
