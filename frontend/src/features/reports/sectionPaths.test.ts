@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { SECTION_LABELS, SECTIONS, legacyTarget, sectionOf, sectionPath } from "./sections";
 
 describe("report sections", () => {
-  it("REQ-UI-095 lists Status, Team, Delivery, Velocity, Rework and Bugs in that order", () => {
-    expect(SECTIONS).toEqual(["status", "team", "delivery", "velocity", "rework", "bugs"]);
-    expect(SECTIONS.map((s) => SECTION_LABELS[s])).toEqual(["Status", "Team", "Delivery", "Velocity", "Rework", "Bugs"]);
+  it("REQ-UI-095 lists Status, Team, Delivery, Velocity, Burndown, Rework and Bugs in that order", () => {
+    expect(SECTIONS).toEqual(["status", "team", "delivery", "velocity", "burndown", "rework", "bugs"]);
+    expect(SECTIONS.map((s) => SECTION_LABELS[s])).toEqual(["Status", "Team", "Delivery", "Velocity", "Burndown", "Rework", "Bugs"]);
   });
 
   it("REQ-UI-095 each section has its own path with the same query", () => {
