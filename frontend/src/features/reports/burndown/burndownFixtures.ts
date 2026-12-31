@@ -1,0 +1,87 @@
+import type { BurndownMilestone, BurndownReport, BurndownSummary } from "./burndownApi";
+
+export const burndownMilestone = (id: string, over: Partial<BurndownMilestone> = {}): BurndownMilestone => ({
+  id,
+  title: `Milestone ${id}`,
+  status: "planned",
+  start: "2026-11-16",
+  end: "2026-12-04",
+  closed_on: null,
+  scope_points: 40,
+  burned_points: 10,
+  remaining_points: 30,
+  unestimated_epics: 0,
+  projected_burn: 20,
+  projected_remaining_at_end: 50,
+  ...over,
+});
+
+export const burndownSummary = (over: Partial<BurndownSummary> = {}): BurndownSummary => ({
+  scope_points: 200,
+  scope_at_start: 180,
+  burned_points: 70,
+  remaining_points: 130,
+  working_days: 35,
+  elapsed_days: 10,
+  days_left: 25,
+  burn_rate: 2.0,
+  needed_rate: 2.6,
+  forecast_finish: "2027-01-05",
+  overflow_days: 12,
+  ...over,
+});
+
+/** A multi-milestone burndown report for project `alpha`. */
+export const burndownReport = (over: Partial<BurndownReport> = {}): BurndownReport => ({
+  generated_at: "2026-11-13T12:00:00Z",
+  project: "alpha",
+  today: "2026-11-13",
+  project_start: "2026-11-02",
+  project_end: "2026-12-18",
+  summary: burndownSummary(),
+  series: [
+    { day: "2026-11-02", scope_points: 180, burned_points: 0, remaining_points: 180 },
+    { day: "2026-11-06", scope_points: 180, burned_points: 30, remaining_points: 150 },
+    { day: "2026-11-13", scope_points: 200, burned_points: 70, remaining_points: 130 },
+  ],
+  milestones: [
+    burndownMilestone("m1", {
+      title: "Foundation",
+      status: "closed",
+      start: "2026-11-02",
+      end: "2026-11-13",
+      closed_on: "2026-11-13",
+      scope_points: 70,
+      burned_points: 70,
+      remaining_points: 0,
+      projected_burn: null,
+      projected_remaining_at_end: 130,
+    }),
+    burndownMilestone("m2", {
+      title: "Checkout v2",
+      status: "active",
+      start: "2026-11-16",
+      end: "2026-12-04",
+      scope_points: 70,
+      burned_points: 0,
+      remaining_points: 70,
+      projected_burn: 30,
+      projected_remaining_at_end: 100,
+    }),
+    burndownMilestone("m3", {
+      title: "Launch",
+      status: "planned",
+      start: "2026-12-07",
+      end: "2026-12-18",
+      scope_points: 60,
+      burned_points: 0,
+      remaining_points: 60,
+      projected_burn: 20,
+      projected_remaining_at_end: 80,
+    }),
+  ],
+  undated_milestones: 0,
+  unestimated_epics: 0,
+  unassigned_points: 0,
+  ...over,
+});
