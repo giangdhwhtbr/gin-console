@@ -1,6 +1,6 @@
 # TC-REQUIREMENTS-057: Images only
 
-- **REQ:** REQ-REQUIREMENTS-018@96db2f86
+- **REQ:** REQ-REQUIREMENTS-018@e557695f
 - **Priority:** low
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-26T02-30-19
