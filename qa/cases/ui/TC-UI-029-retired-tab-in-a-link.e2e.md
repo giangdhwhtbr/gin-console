@@ -1,6 +1,6 @@
 # TC-UI-029: Retired tab in a link
 
-- **REQ:** REQ-UI-095@3fd9927e
+- **REQ:** REQ-UI-095@d2587881
 - **Priority:** medium
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-23T10-34-33

@@ -1,6 +1,6 @@
 # TC-UI-019: Change period
 
-- **REQ:** REQ-UI-088@e23f9c54
+- **REQ:** REQ-UI-088@ac1e7f31
 - **Priority:** medium
 - **Result:** passed
 - **Run:** qa/evidence/2026-11-23T10-34-33

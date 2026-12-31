@@ -1,4 +1,4 @@
-// TC: TC-REPORTS-089@e6f84eb3
+// TC: TC-REPORTS-089@efd9e01e
 import { test, expect } from '../evidence';
 import { stubReports, teamBody } from '../support/reports';
 
@@ -8,7 +8,23 @@ test('TC-REPORTS-089: One shared scope kept across sections and normalized in UR
     { id: 'm1', title: 'First', status: 'closed' as const, start: '2026-10-05', end: '2026-10-30', closed_on: '2026-10-30' },
     { id: 'm2', title: 'Second', status: 'active' as const, start: '2026-11-02', end: '2026-11-27', closed_on: null },
   ];
-  const stub = await stubReports(page, { projects: ['alpha', 'beta'] });
+  const stub = await stubReports(page, {
+    projects: ['alpha', 'beta'],
+    burndown: {
+      milestones: [
+        {
+          id: 'm1', title: 'First', status: 'closed', start: '2026-10-05', end: '2026-10-30', closed_on: '2026-10-30',
+          scope_points: 10, burned_points: 10, remaining_points: 0, unestimated_epics: 0,
+          projected_burn: null, projected_remaining_at_end: 12,
+        },
+        {
+          id: 'm2', title: 'Second', status: 'active', start: '2026-11-02', end: '2026-11-27', closed_on: null,
+          scope_points: 12, burned_points: 3, remaining_points: 9, unestimated_epics: 0,
+          projected_burn: 3.6, projected_remaining_at_end: 5.4,
+        },
+      ],
+    },
+  });
   await page.route('**/api/reports/team**', (route) => {
     const url = new URL(route.request().url());
     const project = url.searchParams.get('project') ?? 'alpha';
@@ -90,5 +106,14 @@ test('TC-REPORTS-089: One shared scope kept across sections and normalized in UR
     await expect(page.getByRole('link', { name: /^Bugs/ })).toHaveAttribute('aria-current', 'page');
     await expect(scope).toHaveValue('days:7');
     await expect.poll(() => stub.calls.some((u) => u.pathname === '/api/reports/bugs' && u.searchParams.get('project') === 'alpha' && u.searchParams.get('days') === '7')).toBe(true);
+  });
+
+  await ev.step('7. Open `/reports/burndown?project=alpha&milestone=m2`', async () => {
+    await page.goto('/reports/burndown?project=alpha&milestone=m2');
+    await expect(page.getByRole('link', { name: /^Burndown/ })).toHaveAttribute('aria-current', 'page');
+    await expect(scope).toHaveValue('milestone:m2');
+    const panel = page.getByRole('region', { name: 'Burndown', exact: true });
+    const m2Row = panel.getByRole('row').filter({ has: page.getByRole('link', { name: 'Second' }) });
+    await expect(m2Row).toHaveAttribute('aria-current', 'true');
   });
 });

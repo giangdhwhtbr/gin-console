@@ -1,4 +1,4 @@
-// TC: TC-UI-405@24a9c86b
+// TC: TC-UI-405@e1e2f2d1
 import { test, expect } from '../evidence';
 import { stubReports } from '../support/reports';
 
@@ -16,8 +16,8 @@ test('TC-UI-405: Bugs section and headline (REQ-UI-095)', async ({ page, ev }) =
   await ev.step('1. Open `/reports/rework?project=alpha&days=30`', async () => {
     await page.goto('/reports/rework?project=alpha&days=30');
     const links = strip.getByRole('link');
-    await expect(links).toHaveCount(6);
-    for (const [i, name] of ['Status', 'Team', 'Delivery', 'Velocity', 'Rework', 'Bugs'].entries()) {
+    await expect(links).toHaveCount(7);
+    for (const [i, name] of ['Status', 'Team', 'Delivery', 'Velocity', 'Burndown', 'Rework', 'Bugs'].entries()) {
       await expect(links.nth(i)).toContainText(name);
     }
     const bugs = strip.getByRole('link', { name: /^Bugs/ });

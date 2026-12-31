@@ -179,7 +179,112 @@ export const bugsBody = (project: string, o: Partial<BugsBody> = {}): BugsBody =
   ...o,
 });
 
-/** Stubs the projects and report endpoints (`/api/reports/status`, `/api/reports/team`, `/api/reports/bugs`, `/api/reports`). */
+export type BurndownDayBody = {
+  day: string;
+  scope_points: number;
+  burned_points: number;
+  remaining_points: number;
+};
+
+export type BurndownSummaryBody = {
+  scope_points: number;
+  scope_at_start: number;
+  burned_points: number;
+  remaining_points: number;
+  working_days: number;
+  elapsed_days: number;
+  days_left: number;
+  burn_rate: number | null;
+  needed_rate: number | null;
+  forecast_finish: string | null;
+  overflow_days: number;
+};
+
+export type BurndownMilestoneBody = {
+  id: string;
+  title: string;
+  status: 'active' | 'scheduled' | 'planned' | 'closed';
+  start: string;
+  end: string;
+  closed_on: string | null;
+  scope_points: number;
+  burned_points: number;
+  remaining_points: number;
+  unestimated_epics: number;
+  projected_burn: number | null;
+  projected_remaining_at_end: number | null;
+};
+
+export type BurndownBody = {
+  generated_at: string;
+  project: string;
+  today: string;
+  project_start: string | null;
+  project_end: string | null;
+  summary: BurndownSummaryBody;
+  series: BurndownDayBody[];
+  milestones: BurndownMilestoneBody[];
+  undated_milestones: number;
+  unestimated_epics: number;
+  unassigned_points: number;
+};
+
+export type BurndownOptions = Omit<Partial<BurndownBody>, 'summary'> & {
+  summary?: Partial<BurndownSummaryBody>;
+};
+
+const defaultBurndownSummary: BurndownSummaryBody = {
+  scope_points: 12,
+  scope_at_start: 12,
+  burned_points: 3,
+  remaining_points: 9,
+  working_days: 20,
+  elapsed_days: 9,
+  days_left: 11,
+  burn_rate: 0.33,
+  needed_rate: 0.82,
+  forecast_finish: '2026-12-22',
+  overflow_days: 17,
+};
+
+/** `GET /api/reports/burndown?project=…`: default multi-day burndown report for `project`. */
+export const burndownBody = (project: string, o: BurndownOptions = {}): BurndownBody => {
+  const { summary, ...rest } = o;
+  return {
+    generated_at: '2026-11-12T10:00:00Z',
+    project,
+    today: '2026-11-12',
+    project_start: '2026-11-02',
+    project_end: '2026-11-27',
+    summary: { ...defaultBurndownSummary, ...summary },
+    series: [
+      { day: '2026-11-02', scope_points: 12, burned_points: 0, remaining_points: 12 },
+      { day: '2026-11-12', scope_points: 12, burned_points: 3, remaining_points: 9 },
+    ],
+    milestones: [
+      {
+        id: 'm2',
+        title: 'Second',
+        status: 'active',
+        start: '2026-11-02',
+        end: '2026-11-27',
+        closed_on: null,
+        scope_points: 12,
+        burned_points: 3,
+        remaining_points: 9,
+        unestimated_epics: 0,
+        projected_burn: 3.6,
+        projected_remaining_at_end: 5.4,
+      },
+    ],
+    undated_milestones: 0,
+    unestimated_epics: 0,
+    unassigned_points: 0,
+    ...rest,
+  };
+};
+
+/** Stubs the projects and report endpoints (`/api/reports/status`, `/api/reports/team`, `/api/reports/bugs`, `/api/reports/burndown`, `/api/reports`). */
 export async function stubReports(
   page: Page,
   opts: {
@@ -190,6 +295,8 @@ export async function stubReports(
     milestones?: MilestoneList;
     /** `GET /api/reports/bugs`: the fields a case states (the scope is echoed from the URL); default `bugsBody`. */
     bugs?: Partial<BugsBody>;
+    /** `GET /api/reports/burndown`: the fields a case states; default `burndownBody`. */
+    burndown?: BurndownOptions;
   } = {},
 ) {
   const stub = await stubApi(page, { projects: opts.projects ?? ['alpha'], milestones: opts.milestones });
@@ -229,6 +336,12 @@ export async function stubReports(
     const milestone = params.get('milestone');
     const scope = days !== null ? { days: Number(days), milestone: null } : { days: null, milestone: milestone ?? 'm2' };
     return route.fulfill({ json: bugsBody(params.get('project') ?? '', { ...scope, ...opts.bugs }) });
+  });
+  await page.route('**/api/reports/burndown**', (route) => {
+    const url = new URL(route.request().url());
+    stub.calls.push(url);
+    const project = url.searchParams.get('project') ?? '';
+    return route.fulfill({ json: burndownBody(project, opts.burndown) });
   });
   await page.route(/\/api\/reports\?/, (route) => {
     const url = new URL(route.request().url());
