@@ -1,12 +1,33 @@
 import { act, cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearOrigin, getOrigin } from "@/app/origin";
+import { clearOrigin, getOrigin, rememberOrigin, type Origin } from "@/app/origin";
 import { forgetConfiguredProjects, rememberProject, resolveProject, setFavorite } from "@/app/project";
 import { navigate } from "@/app/route";
-import type { ChangeContent, ChangeList, ChangeRow, Mockup, MockupList } from "./api";
+import type { ChangeContent, ChangeList, ChangeRow, Mockup, MockupList, SignoffState, Status } from "./api";
+import { DiffCountBadges, RequirementStatusBadge, SignoffBadge } from "./badges";
 import { jsonResponse, listOf, requirement, signoff } from "./fixtures";
+import {
+  externalCrumbFor,
+  RequirementsBreadcrumb,
+  RequirementsNavProvider,
+  useRequirementsNav,
+  type RequirementsNav,
+} from "./RequirementsBreadcrumb";
 import { RequirementsPage } from "./RequirementsPage";
 import { clearSections, useRequirementSections } from "./sectionStore";
+
+const observedNav: RequirementsNav[] = [];
+vi.mock("./RequirementsBreadcrumb", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./RequirementsBreadcrumb")>();
+  return {
+    ...actual,
+    RequirementsNavProvider: (props: Parameters<typeof actual.RequirementsNavProvider>[0]) => {
+      observedNav.push(props.value);
+      return actual.RequirementsNavProvider(props);
+    },
+  };
+});
 
 const change = (fields: Partial<ChangeRow> = {}): ChangeRow => ({ folder: "e1-login", change: "e1", title: "Login", epic: "e1", archived: null, signoff: signoff(), added: 1, modified: 0, removed: 0, ...fields });
 const changes = (...rows: ChangeRow[]): ChangeList => ({ changes: rows, error: null, cause: null });
@@ -51,6 +72,7 @@ const rowTexts = async () => within(await row()).getAllByRole("link").map((link)
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  observedNav.length = 0;
   rememberProject("a");
   setFavorite(null);
   clearOrigin();
@@ -340,5 +362,213 @@ describe("RequirementsPage title and place", () => {
     render(<RequirementsPage />);
     await screen.findByText("Untested one");
     await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 640));
+  });
+});
+
+describe("RequirementsPage external origin and Changes navigation (REQ-REQUIREMENTS-021)", () => {
+  it("REQ-REQUIREMENTS-021 landing on ?req= from Tests preserves Tests origin without clobbering it", async () => {
+    serve({
+      "/api/requirements/reqs/a/REQ-UI-001": () => jsonResponse({ id: "REQ-UI-001", title: "Covered one", source: null, scenarios: [] }),
+    });
+    rememberOrigin("tests", "/tests", "?project=a&result=failed", "a");
+    open("/requirements/matrix?project=a&req=REQ-UI-001");
+    await row();
+    await waitFor(() =>
+      expect(observedNav.at(-1)).toEqual({
+        externalCrumb: { label: "Tests, 1 filter", to: "/tests?project=a&result=failed" },
+        changesHref: null,
+      }),
+    );
+    expect(getOrigin()).toMatchObject({ kind: "tests", path: "/tests", search: "?project=a&result=failed", project: "a" });
+
+    // Leaving detail mode clears externalCrumb and remembers the Requirements Matrix place.
+    act(() => navigate("/requirements/matrix?project=a"));
+    await waitFor(() =>
+      expect(observedNav.at(-1)).toEqual({
+        externalCrumb: null,
+        changesHref: null,
+      }),
+    );
+    await waitFor(() => expect(getOrigin()).toMatchObject({ kind: "requirements", path: "/requirements/matrix", search: "?project=a", project: "a" }));
+  });
+
+  it("REQ-REQUIREMENTS-021 landing on a change page from Milestone preserves Milestone origin without clobbering it", async () => {
+    serve();
+    rememberOrigin("milestone", "/milestones/a/m-1", "?tab=overview", "a", "Release 1");
+    open("/requirements/changes/e1-login?project=a");
+    expect(await screen.findByRole("heading", { name: "Login" })).toBeInTheDocument();
+    expect(observedNav.at(-1)).toEqual({
+      externalCrumb: { label: "Release 1", to: "/milestones/a/m-1?tab=overview" },
+      changesHref: null,
+    });
+    expect(getOrigin()).toMatchObject({ kind: "milestone", path: "/milestones/a/m-1", search: "?tab=overview", project: "a", label: "Release 1" });
+  });
+
+  it("REQ-REQUIREMENTS-021 remembers Changes list filters per project for ChangePage breadcrumb", async () => {
+    serve({
+      "/api/requirements/changes/b/e1-login": () => jsonResponse(content),
+    });
+    open("/requirements/changes?project=a&milestone=m-1");
+    await screen.findByRole("link", { name: "Login" });
+    expect(observedNav.at(-1)).toEqual({
+      externalCrumb: null,
+      changesHref: "/requirements/changes?project=a&milestone=m-1",
+    });
+
+    act(() => navigate("/requirements/changes/e1-login?project=a"));
+    expect(await screen.findByRole("heading", { name: "Login" })).toBeInTheDocument();
+    expect(observedNav.at(-1)).toEqual({
+      externalCrumb: null,
+      changesHref: "/requirements/changes?project=a&milestone=m-1",
+    });
+
+    // Switching projects does not leak project a's remembered Changes URL into project b.
+    act(() => navigate("/requirements/changes/e1-login?project=b"));
+    await waitFor(() =>
+      expect(observedNav.at(-1)).toEqual({
+        externalCrumb: null,
+        changesHref: null,
+      }),
+    );
+  });
+
+  it("REQ-REQUIREMENTS-021 restores remembered Changes URL from origin on fresh ChangePage mount", async () => {
+    serve();
+    rememberOrigin("requirements", "/requirements/changes", "?project=a&assignee=alice", "a");
+    open("/requirements/changes/e1-login?project=a");
+    expect(await screen.findByRole("heading", { name: "Login" })).toBeInTheDocument();
+    await waitFor(() => expect(getOrigin()).toMatchObject({ kind: "requirements", path: "/requirements/changes/e1-login" }));
+    expect(observedNav.at(-1)).toEqual({
+      externalCrumb: null,
+      changesHref: "/requirements/changes?project=a&assignee=alice",
+    });
+  });
+});
+
+describe("RequirementsBreadcrumb (REQ-REQUIREMENTS-021)", () => {
+  const origin = (fields: Partial<Origin>): Origin => ({
+    kind: "beads",
+    path: "/beads",
+    search: "",
+    project: "a",
+    label: null,
+    milestone: null,
+    open: {},
+    ...fields,
+  });
+
+  it("REQ-REQUIREMENTS-021 maps external origins and returns null for requirements or mismatched projects", () => {
+    expect(externalCrumbFor("a", null)).toBeNull();
+    expect(externalCrumbFor("a", origin({ kind: "requirements", path: "/requirements/matrix", search: "?project=a" }))).toBeNull();
+    expect(externalCrumbFor("a", origin({ kind: "tests", path: "/tests", search: "?project=b", project: "b" }))).toBeNull();
+    expect(externalCrumbFor("a", origin({ kind: "tests", path: "/tests", search: "?project=a&result=failed&assignee=alice" }))).toEqual({
+      label: "Tests, 2 filters",
+      to: "/tests?project=a&result=failed&assignee=alice",
+    });
+    expect(externalCrumbFor("a", origin({ kind: "milestone", path: "/milestones/a/m-1", label: "Release 1" }))).toEqual({
+      label: "Release 1",
+      to: "/milestones/a/m-1",
+    });
+    expect(externalCrumbFor("a", origin({ kind: "milestone", path: "/milestones/a/m-1", label: null }))).toEqual({
+      label: "Milestones",
+      to: "/milestones/a/m-1",
+    });
+    expect(externalCrumbFor("a", origin({ kind: "overview", path: "/", project: null }))).toEqual({ label: "Overview", to: "/" });
+    expect(externalCrumbFor("a", origin({ kind: "reports", path: "/reports", search: "?project=a" }))).toEqual({
+      label: "Reports",
+      to: "/reports?project=a",
+    });
+    expect(externalCrumbFor("a", origin({ kind: "my-tasks", path: "/my-work", search: "?project=a" }))).toEqual({
+      label: "My work",
+      to: "/my-work?project=a",
+    });
+    expect(externalCrumbFor("a", origin({ kind: "beads", path: "/beads", search: "?project=a" }))).toEqual({
+      label: "Beads",
+      to: "/beads?project=a",
+    });
+  });
+
+  it("REQ-REQUIREMENTS-021 renders links, action buttons, and current page span inside Breadcrumb landmark", async () => {
+    const onMatrix = vi.fn();
+    render(
+      <RequirementsBreadcrumb
+        items={[
+          { label: "Tests, 1 filter", to: "/tests?project=a&result=failed" },
+          { label: "Matrix", onClick: onMatrix },
+        ]}
+        current="REQ-UI-010"
+        currentTitle="REQ-UI-010 Matrix filter"
+      />,
+    );
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByRole("link", { name: "Tests, 1 filter" })).toHaveAttribute("href", "/tests?project=a&result=failed");
+    await userEvent.click(within(nav).getByRole("button", { name: "Matrix" }));
+    expect(onMatrix).toHaveBeenCalledTimes(1);
+    const current = within(nav).getByText("REQ-UI-010");
+    expect(current).toHaveAttribute("aria-current", "page");
+    expect(current).toHaveAttribute("title", "REQ-UI-010 Matrix filter");
+  });
+
+  it("REQ-REQUIREMENTS-021 useRequirementsNav returns defaults outside provider and context inside provider", () => {
+    const standalone = renderHook(() => useRequirementsNav());
+    expect(standalone.result.current).toEqual({ externalCrumb: null, changesHref: null });
+
+    const provided: RequirementsNav = {
+      externalCrumb: { label: "Overview", to: "/" },
+      changesHref: "/requirements/changes?project=a",
+    };
+    const wrapped = renderHook(() => useRequirementsNav(), {
+      wrapper: ({ children }) => <RequirementsNavProvider value={provided}>{children}</RequirementsNavProvider>,
+    });
+    expect(wrapped.result.current).toEqual(provided);
+  });
+});
+
+describe("Requirements badges (REQ-REQUIREMENTS-013, REQ-REQUIREMENTS-016)", () => {
+  it("REQ-REQUIREMENTS-013 renders RequirementStatusBadge for every status, null, and removed", () => {
+    const cases: [Status | null, boolean | undefined, string, string][] = [
+      ["covered", undefined, "Covered", "text-state-ready"],
+      ["failing", undefined, "Failing", "text-type-bug"],
+      ["building", undefined, "Building", "text-state-progress"],
+      ["untested", undefined, "Untested", "text-state-blocked"],
+      ["unknown", undefined, "Unknown", "text-muted-foreground"],
+      [null, undefined, "Unknown", "text-muted-foreground"],
+      ["covered", true, "Removed", "text-muted-foreground"],
+    ];
+    for (const [status, removed, label, tone] of cases) {
+      const view = render(<RequirementStatusBadge status={status} removed={removed} />);
+      const badge = view.getByText(label).closest("span.inline-flex");
+      expect(badge).toHaveClass(tone);
+      view.unmount();
+    }
+  });
+
+  it("REQ-REQUIREMENTS-016 renders SignoffBadge using SIGNOFF_LABELS and Unknown for null", () => {
+    const cases: [SignoffState | null, string, string][] = [
+      ["current", "Current", "text-state-ready"],
+      ["changed", "Changed", "text-state-blocked"],
+      ["waived", "Waived", "text-state-progress"],
+      ["unknown version", "Unknown version", "text-muted-foreground"],
+      ["none", "None", "text-muted-foreground"],
+      [null, "Unknown", "text-muted-foreground"],
+    ];
+    for (const [state, label, tone] of cases) {
+      const view = render(<SignoffBadge state={state} />);
+      const badge = view.getByText(label).closest("span.inline-flex");
+      expect(badge).toHaveClass(tone);
+      view.unmount();
+    }
+  });
+
+  it("REQ-REQUIREMENTS-016 renders DiffCountBadges pills and Counts unknown when all null", () => {
+    const unknown = render(<DiffCountBadges added={null} modified={null} removed={null} />);
+    expect(unknown.getByText("Counts unknown")).toBeInTheDocument();
+    unknown.unmount();
+
+    const pills = render(<DiffCountBadges added={2} modified={1} removed={0} />);
+    expect(pills.getByLabelText("2 added, 1 modified, 0 removed")).toBeInTheDocument();
+    expect(pills.getByText("+2")).toHaveClass("text-state-ready");
+    expect(pills.getByText("~1")).toHaveClass("text-state-progress");
+    expect(pills.getByText("-0")).toHaveClass("text-type-bug");
   });
 });

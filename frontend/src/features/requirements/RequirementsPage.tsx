@@ -1,7 +1,7 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@/app/Link";
 import { NotFoundPage } from "@/app/NotFoundPage";
-import { rememberOrigin } from "@/app/origin";
+import { rememberOrigin, useOrigin } from "@/app/origin";
 import { isUnknownProject, rememberProject, resolveProject, useConfiguredProjects } from "@/app/project";
 import { navigate, useLocation, useRestoreOnBack } from "@/app/route";
 import { UnknownProject } from "@/app/UnknownProject";
@@ -15,6 +15,7 @@ import { ChangesSection } from "./ChangesSection";
 import { MatrixSection } from "./MatrixSection";
 import { MockupsSection } from "./MockupsSection";
 import { sectionHref, type Section } from "./paths";
+import { externalCrumbFor, RequirementsNavProvider } from "./RequirementsBreadcrumb";
 import { clearSections, publishSections, type SectionLink } from "./sectionStore";
 import { useFetched } from "./useFetched";
 
@@ -54,10 +55,37 @@ export function RequirementsPage() {
 
 function ProjectRequirements({ shown, pathname, search }: { shown: Shown; pathname: string; search: string }) {
   const projects = useConfiguredProjects();
-  const asked = new URLSearchParams(search).get("project") ?? "";
+  const origin = useOrigin();
+  const params = new URLSearchParams(search);
+  const asked = params.get("project") ?? "";
   const names = projects.status === "ok" ? projects.names : [];
   const unknown = projects.status === "ok" && isUnknownProject(asked, names);
   const selected = projects.status === "ok" && !unknown ? resolveProject(asked, names) : "";
+
+  const hasReq = (params.get("req") ?? "") !== "";
+  const isDetail = hasReq || shown.folder !== null;
+  const externalCrumb = useMemo(
+    () => (selected !== "" && isDetail ? externalCrumbFor(selected, origin) : null),
+    [selected, isDetail, origin],
+  );
+
+  const [changesByProject, setChangesByProject] = useState<Readonly<Record<string, string>>>({});
+  const observedChangesHref =
+    selected === ""
+      ? null
+      : asked === selected && pathname === "/requirements/changes"
+        ? `/requirements/changes${search}`
+        : changesByProject[selected] === undefined &&
+            origin.kind === "requirements" &&
+            origin.project === selected &&
+            origin.path === "/requirements/changes"
+          ? `${origin.path}${origin.search}`
+          : null;
+  if (observedChangesHref !== null && changesByProject[selected] !== observedChangesHref) {
+    setChangesByProject((prev) => ({ ...prev, [selected]: observedChangesHref }));
+  }
+  const changesHref = observedChangesHref ?? (selected !== "" ? (changesByProject[selected] ?? null) : null);
+  const navValue = useMemo(() => ({ externalCrumb, changesHref }), [externalCrumb, changesHref]);
 
   usePageTitle(projects.status === "loading" ? null : (shown.folder ?? `Requirements · ${SECTION_LABELS[shown.section]}`), selected);
 
@@ -65,14 +93,14 @@ function ProjectRequirements({ shown, pathname, search }: { shown: Shown; pathna
     if (selected === "") return;
     rememberProject(selected); // REQ-UI-124
     if (asked === selected) {
-      rememberOrigin("requirements", pathname, search, selected); // REQ-UI-073
+      if (externalCrumb === null) rememberOrigin("requirements", pathname, search, selected); // REQ-UI-073, REQ-REQUIREMENTS-021
       return;
     }
     if (window.location.pathname !== pathname) return; // the user moved on
-    const params = new URLSearchParams(search);
-    params.set("project", selected);
-    navigate(`${pathname}?${params.toString()}`, { replace: true });
-  }, [selected, asked, pathname, search]);
+    const next = new URLSearchParams(search);
+    next.set("project", selected);
+    navigate(`${pathname}?${next.toString()}`, { replace: true });
+  }, [selected, asked, pathname, search, externalCrumb]);
 
   if (projects.status === "loading") return <p className="text-muted-foreground">Loading projects…</p>;
   if (projects.status === "error")
@@ -84,7 +112,11 @@ function ProjectRequirements({ shown, pathname, search }: { shown: Shown; pathna
     );
   if (unknown) return <UnknownProject name={asked} names={names} hrefOf={(name) => `${pathname}?project=${encodeURIComponent(name)}`} />;
   if (selected === "") return <p className="text-muted-foreground">No projects configured.</p>;
-  return <RequirementsView key={selected} project={selected} shown={shown} />;
+  return (
+    <RequirementsNavProvider value={navValue}>
+      <RequirementsView key={selected} project={selected} shown={shown} />
+    </RequirementsNavProvider>
+  );
 }
 
 /** The three requests are independent: one that is pending or failed leaves its own number and section out only. */
