@@ -45,10 +45,10 @@ export function buildBurndownSeries(report: BurndownReport): {
   const forecastFinish = report.summary.forecast_finish;
   const showForecast = forecastFinish !== null && report.summary.remaining_points > 0;
 
-  const candidates = [projectEnd, report.today, lastSeriesDay, ...(showForecast ? [forecastFinish] : [])];
+  const candidates = [projectEnd, report.today, lastSeriesDay, ...(forecastFinish !== null ? [forecastFinish] : [])];
   const lastDay = candidates.reduce((a, b) => (a >= b ? a : b));
 
-  const afterEnd = showForecast && forecastFinish > projectEnd ? addWorkdays(projectEnd, 1) : null;
+  const afterEnd = forecastFinish !== null && forecastFinish > projectEnd ? addWorkdays(projectEnd, 1) : null;
 
   const daySet = new Set(workingDaysRange(projectStart, lastDay));
   const markers = [
@@ -56,7 +56,7 @@ export function buildBurndownSeries(report: BurndownReport): {
     projectEnd,
     report.today,
     lastSeriesDay,
-    ...(showForecast ? [forecastFinish] : []),
+    ...(forecastFinish !== null ? [forecastFinish] : []),
     ...(afterEnd !== null ? [afterEnd] : []),
     ...report.milestones.map((m) => m.end),
   ];
@@ -206,6 +206,7 @@ export function BurndownChart({ report, selected }: { report: BurndownReport; se
               stroke="var(--state-progress)"
               strokeWidth={2.5}
               dot={false}
+              connectNulls
               isAnimationActive={false}
             />
             <Line

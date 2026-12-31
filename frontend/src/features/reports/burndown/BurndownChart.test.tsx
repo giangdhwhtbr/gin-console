@@ -157,4 +157,79 @@ describe("BurndownChart", () => {
     const { container } = render(<BurndownChart report={onTrack} selected={null} />);
     expect(container.querySelector(".recharts-reference-area")).toBeNull();
   });
+
+  it("REQ-REPORTS-049 keeps Remaining line continuous across a weekend milestone end inside the series span", () => {
+    const weekendMilestone = burndownReport({
+      today: "2026-11-13",
+      project_start: "2026-11-02",
+      project_end: "2026-11-20",
+      summary: burndownSummary({
+        scope_points: 100,
+        scope_at_start: 100,
+        burned_points: 40,
+        remaining_points: 60,
+        forecast_finish: "2026-11-20",
+        overflow_days: 0,
+      }),
+      series: [
+        { day: "2026-11-02", scope_points: 100, burned_points: 0, remaining_points: 100 },
+        { day: "2026-11-06", scope_points: 100, burned_points: 20, remaining_points: 80 },
+        { day: "2026-11-09", scope_points: 100, burned_points: 30, remaining_points: 70 },
+        { day: "2026-11-13", scope_points: 100, burned_points: 40, remaining_points: 60 },
+      ],
+      milestones: [
+        burndownMilestone("m1", { title: "Weekend End", status: "closed", start: "2026-11-02", end: "2026-11-07", closed_on: "2026-11-06" }),
+        burndownMilestone("m2", { title: "Finish", status: "active", start: "2026-11-09", end: "2026-11-20", closed_on: null }),
+      ],
+    });
+
+    const { rows } = buildBurndownSeries(weekendMilestone);
+    expect(rows.find((r) => r.day === "2026-11-07")).toMatchObject({ remaining: null });
+
+    const { container } = render(<BurndownChart report={weekendMilestone} selected={null} />);
+    const remainingCurve = container.querySelector('path.recharts-line-curve[stroke="var(--state-progress)"]');
+    expect(remainingCurve).not.toBeNull();
+    const d = remainingCurve?.getAttribute("d") ?? "";
+    expect(d.match(/M/g)).toHaveLength(1);
+  });
+
+  it("REQ-REPORTS-049 draws overflow warning wash when completed late with remaining_points 0 and forecast_finish after project_end", () => {
+    const completedLate = burndownReport({
+      today: "2026-11-20",
+      project_start: "2026-11-02",
+      project_end: "2026-11-13",
+      summary: burndownSummary({
+        scope_points: 100,
+        scope_at_start: 100,
+        burned_points: 100,
+        remaining_points: 0,
+        working_days: 10,
+        elapsed_days: 13,
+        days_left: 0,
+        burn_rate: 7.69,
+        needed_rate: null,
+        forecast_finish: "2026-11-18",
+        overflow_days: 3,
+      }),
+      series: [
+        { day: "2026-11-02", scope_points: 100, burned_points: 0, remaining_points: 100 },
+        { day: "2026-11-13", scope_points: 100, burned_points: 80, remaining_points: 20 },
+        { day: "2026-11-18", scope_points: 100, burned_points: 100, remaining_points: 0 },
+      ],
+      milestones: [
+        burndownMilestone("m1", { title: "Late Release", status: "closed", start: "2026-11-02", end: "2026-11-13", closed_on: "2026-11-18" }),
+      ],
+    });
+
+    const { rows, afterEnd, lastDay, forecastStart } = buildBurndownSeries(completedLate);
+    expect(forecastStart).toBeNull();
+    expect(rows.every((r) => r.forecast === null)).toBe(true);
+    expect(afterEnd).toBe("2026-11-16");
+    expect(lastDay).toBe("2026-11-20");
+    expect(rows.some((r) => r.day === "2026-11-18")).toBe(true);
+
+    const { container } = render(<BurndownChart report={completedLate} selected={null} />);
+    expect(container.querySelector(".recharts-reference-area")).not.toBeNull();
+    expect(container.querySelector('path.recharts-line-curve[stroke="var(--state-done)"]')).toBeNull();
+  });
 });
