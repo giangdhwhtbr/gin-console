@@ -1,9 +1,10 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChangeRow } from "./api";
 import { jsonResponse, signoff } from "./fixtures";
 import { ChangePage } from "./ChangePage";
+import { RequirementsNavProvider, type ExternalCrumb, type RequirementsNav } from "./RequirementsBreadcrumb";
 
 afterEach(() => {
   cleanup();
@@ -30,11 +31,26 @@ const row: ChangeRow = {
   modified: 0,
   removed: 0,
 };
-function show(response: Response, url = "/requirements/changes/my-change?project=a", signed: ChangeRow | null = row) {
+function show(
+  response: Response,
+  url = "/requirements/changes/my-change?project=a",
+  signed: ChangeRow | null = row,
+  options: { nav?: RequirementsNav; externalCrumb?: ExternalCrumb | null; changesHref?: string | null } = {},
+) {
   window.history.replaceState(null, "", url);
   const fetchMock = vi.fn<(url: string) => Promise<Response>>(() => Promise.resolve(response.clone()));
   vi.stubGlobal("fetch", fetchMock);
-  return { fetchMock, view: render(<ChangePage project="a" folder="my-change" row={signed} />) };
+  const page = (
+    <ChangePage
+      project="a"
+      folder="my-change"
+      row={signed}
+      externalCrumb={options.externalCrumb}
+      changesHref={options.changesHref}
+    />
+  );
+  const element = options.nav === undefined ? page : <RequirementsNavProvider value={options.nav}>{page}</RequirementsNavProvider>;
+  return { fetchMock, view: render(element) };
 }
 
 describe("ChangePage", () => {
@@ -44,11 +60,51 @@ describe("ChangePage", () => {
     expect(screen.getByRole("heading", { name: "My change" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "gin-console-abc" })).toHaveAttribute("href", "/beads/a/gin-console-abc");
     expect(screen.getByText("Open")).toBeTruthy();
+    expect(screen.getByText("Current")).toBeTruthy();
     expect(screen.getByText(/ba, 5 Oct, 09:30/)).toBeTruthy();
     const tabs = screen.getAllByRole("link", { name: /^(Proposal|Spec delta|Design|Plan|Tests)$/ });
     expect(tabs.map((t) => t.textContent)).toEqual(["Proposal", "Plan", "Tests"]);
     expect(tabs[0]).toHaveAttribute("aria-current", "page");
     expect(tabs[1]).toHaveAttribute("href", "/requirements/changes/my-change?project=a&tab=plan");
+  });
+
+  it("REQ-REQUIREMENTS-021 renders top Requirements > Changes > title breadcrumb and preserves remembered Changes filters", async () => {
+    show(jsonResponse(content({ proposal: "x" })), "/requirements/changes/my-change?project=a", row, {
+      nav: { externalCrumb: null, changesHref: "/requirements/changes?project=a&milestone=m-1" },
+    });
+    await screen.findByText("x");
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByRole("link", { name: "Requirements" })).toHaveAttribute("href", "/requirements/matrix?project=a");
+    expect(within(nav).getByRole("link", { name: "Changes" })).toHaveAttribute("href", "/requirements/changes?project=a&milestone=m-1");
+    expect(within(nav).getByText("My change")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("REQ-REQUIREMENTS-021 renders external origin breadcrumb when opened from outside Requirements", async () => {
+    show(jsonResponse(content({ proposal: "x" })), "/requirements/changes/my-change?project=a", row, {
+      nav: { externalCrumb: { label: "Release 1", to: "/milestones/a/m-1?tab=overview" }, changesHref: null },
+    });
+    await screen.findByText("x");
+    const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(nav).getByRole("link", { name: "Release 1" })).toHaveAttribute("href", "/milestones/a/m-1?tab=overview");
+    expect(within(nav).getByRole("link", { name: "Changes" })).toHaveAttribute("href", "/requirements/changes?project=a");
+    expect(within(nav).getByText("My change")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("REQ-REQUIREMENTS-017 renders metadata header card with milestone link, epic link, assignee, status pill, and SignoffBadge", async () => {
+    show(
+      jsonResponse(
+        content(
+          { proposal: "x" },
+          { milestone: { id: "m-1", title: "Release 1" }, assignee: "alice" },
+        ),
+      ),
+    );
+    await screen.findByText("x");
+    expect(screen.getByRole("link", { name: "Release 1" })).toHaveAttribute("href", "/milestones/a/m-1");
+    expect(screen.getByRole("link", { name: "gin-console-abc" })).toHaveAttribute("href", "/beads/a/gin-console-abc");
+    expect(screen.getByText("alice")).toBeTruthy();
+    expect(screen.getByText("Open")).toBeTruthy();
+    expect(screen.getByText("Current")).toBeTruthy();
   });
 
   it("REQ-REQUIREMENTS-017 archived date and missing sign-off row read Unknown", async () => {
