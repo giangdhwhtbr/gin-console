@@ -1,4 +1,4 @@
-"""GET /api/reports, /team, /status and /bugs (spec REQ-REPORTS-001, 007, 008, 020, 039)."""
+"""GET /api/reports/* endpoints (REQ-REPORTS-001, 007, 008, 020, 039, 045)."""
 
 import re
 from collections.abc import Callable
@@ -16,8 +16,16 @@ from gin_console.beads.source import BeadsError
 from gin_console.config import ProjectEntry, Settings
 from gin_console.reports.bugs import build_bugs
 from gin_console.reports.bugs_export import build_bugs_export, to_bugs_csv, to_bugs_xlsx
+from gin_console.reports.burndown import build_burndown
 from gin_console.reports.interactions import InteractionStore
-from gin_console.reports.models import BugsReport, Report, ReportBead, StatusReport, TeamReport
+from gin_console.reports.models import (
+    BugsReport,
+    BurndownReport,
+    Report,
+    ReportBead,
+    StatusReport,
+    TeamReport,
+)
 from gin_console.reports.scope import (
     MilestoneScope,
     PeriodScope,
@@ -89,6 +97,8 @@ def build_router(
     on_refresh.append(status.clear)
     bugs = KeyedCache[tuple[str, Scope | None], BugsReport](TTL, clock)
     on_refresh.append(bugs.clear)
+    burndown = KeyedCache[str, BurndownReport](TTL, clock)
+    on_refresh.append(burndown.clear)
 
     def beads_of(entry: ProjectEntry) -> list[ReportBead]:
         return read_beads(snapshots.get(entry.path), entry.name, interactions.reopens(entry.path))
@@ -214,5 +224,19 @@ def build_router(
         if format == "xlsx":
             return Response(to_bugs_xlsx(doc), media_type=XLSX_TYPE, headers=headers)
         return Response(to_bugs_csv(doc), media_type="text/csv; charset=utf-8", headers=headers)
+
+    @router.get("/reports/burndown", response_model=BurndownReport)
+    def get_burndown(
+        request: Request,
+        project: str | None = None,
+    ) -> BurndownReport | JSONResponse:
+        entry = find(request, project)
+        try:
+            return burndown.get(
+                entry.name,
+                lambda: build_burndown(beads_of(entry), now=clock(), project=entry.name),
+            )
+        except (BeadsError, RecursionError) as exc:
+            return JSONResponse(status_code=502, content={"error": _message(exc)})
 
     return router

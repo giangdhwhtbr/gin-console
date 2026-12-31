@@ -68,7 +68,8 @@ def _closed_by(bead: ReportBead, day: date) -> bool:
     return bead.status == "closed" and bead.closed_at is not None and day_of(bead.closed_at) <= day
 
 
-def _done_share(epic: ReportBead, tracks: list[ReportBead], day: date) -> float:
+def done_share(epic: ReportBead, tracks: list[ReportBead], day: date) -> float:
+    """Fraction of the epic's points burned by `day` (REQ-REPORTS-022)."""
     if _closed_by(epic, day):
         return 1.0
     made = [t for t in tracks if day_of(t.created_at) <= day]
@@ -87,7 +88,7 @@ def burnup(
             points = points_on(epic, day) or 0
             tracks = [c for c in tree.children.get(bead_key(epic), []) if not is_prep(c.labels)]
             scope_points += points
-            done_points += points * _done_share(epic, tracks, day)
+            done_points += points * done_share(epic, tracks, day)
         series.append(
             BurnupDay(
                 day=day, scope_points=round(scope_points, 1), done_points=round(done_points, 1)

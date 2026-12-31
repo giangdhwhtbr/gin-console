@@ -408,3 +408,53 @@ class BugsReport(BaseModel):
     weeks: list[BugWeek]
     epics: list[BugEpic]
     open: list[OpenBug]
+
+
+class BurndownDay(BaseModel):
+    day: date
+    scope_points: float
+    burned_points: float
+    remaining_points: float
+
+
+class BurndownSummary(BaseModel):
+    scope_points: float
+    scope_at_start: float
+    burned_points: float
+    remaining_points: float
+    working_days: int
+    elapsed_days: int
+    days_left: int
+    burn_rate: float | None
+    needed_rate: float | None
+    forecast_finish: date | None
+    overflow_days: int
+
+
+class BurndownMilestone(BaseModel):
+    id: str
+    title: str
+    status: MilestoneStatus
+    start: date
+    end: date
+    closed_on: date | None
+    scope_points: float
+    burned_points: float
+    remaining_points: float
+    unestimated_epics: int
+    projected_burn: float | None
+    projected_remaining_at_end: float | None
+
+
+class BurndownReport(BaseModel):
+    generated_at: datetime
+    project: str
+    today: date
+    project_start: date | None
+    project_end: date | None
+    summary: BurndownSummary
+    series: list[BurndownDay]
+    milestones: list[BurndownMilestone]
+    undated_milestones: int
+    unestimated_epics: int
+    unassigned_points: float
