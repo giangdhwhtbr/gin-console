@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fake_export import bead, dep, write_export
 from fake_gin import FakeGin, req, trace
 from fastapi.testclient import TestClient
 
@@ -107,6 +108,55 @@ def test_requirements_008_content(root: Path) -> None:
     for name in ("nope", "archive", "%2e%2e", "a%00b", "..%2fopen"):
         res = client.get(f"/api/requirements/changes/proj/{name}")
         assert res.status_code == 404 and "/" not in res.text
+
+
+# REQ-REQUIREMENTS-007, REQ-REQUIREMENTS-008, REQ-REQUIREMENTS-020
+def test_req_requirements_007_008_change_list_and_content_enrichment(root: Path) -> None:
+    write_export(
+        root,
+        [
+            bead("m-1", issue_type="milestone", title="Release 1"),
+            bead(
+                "e-1",
+                issue_type="epic",
+                assignee="alice@example.com",
+                dependencies=[dep("e-1", "m-1", "parent-child")],
+            ),
+        ],
+    )
+    client = make(root)
+
+    list_res = client.get("/api/requirements/changes", params={"project": "proj"})
+    assert list_res.status_code == 200
+    list_body = list_res.json()
+    assert list_body["snapshot_unavailable"] is False
+    open_row, old_row = list_body["changes"]
+    assert open_row["milestone"] == {"id": "m-1", "title": "Release 1"}
+    assert open_row["assignee"] == "alice"
+    assert old_row["milestone"] is None and old_row["assignee"] is None
+
+    content_res = client.get("/api/requirements/changes/proj/open")
+    assert content_res.status_code == 200
+    content_body = content_res.json()
+    assert content_body["milestone"] == {"id": "m-1", "title": "Release 1"}
+    assert content_body["assignee"] == "alice"
+
+
+# REQ-REQUIREMENTS-020
+def test_req_requirements_020_changes_snapshot_missing(root: Path) -> None:
+    client = make(root)
+    list_res = client.get("/api/requirements/changes", params={"project": "proj"})
+    assert list_res.status_code == 200
+    list_body = list_res.json()
+    assert list_body["snapshot_unavailable"] is True
+    assert list_body["changes"][0]["milestone"] is None
+    assert list_body["changes"][0]["assignee"] is None
+
+    content_res = client.get("/api/requirements/changes/proj/open")
+    assert content_res.status_code == 200
+    content_body = content_res.json()
+    assert content_body["milestone"] is None
+    assert content_body["assignee"] is None
 
 
 # REQ-REQUIREMENTS-009

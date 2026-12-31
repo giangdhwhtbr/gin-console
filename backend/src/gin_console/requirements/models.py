@@ -26,10 +26,16 @@ class TraceChange(BaseModel):
     signoff: TraceSignoff | None = None
 
 
+class MilestoneLink(BaseModel):
+    id: str
+    title: str
+
+
 class BeadRef(BaseModel):
     id: str
     title: str
     status: str
+    assignee: str | None = None
 
 
 class CaseRef(BaseModel):
@@ -86,6 +92,8 @@ class RequirementRow(BaseModel):
     beads: list[BeadRef] | None
     cases: list[CaseRef] | None
     tests: list[str]
+    milestones: list[MilestoneLink] = Field(default_factory=list)
+    assignees: list[str] = Field(default_factory=list)
 
 
 class RequirementList(BaseModel):
@@ -93,6 +101,7 @@ class RequirementList(BaseModel):
     requirements: list[RequirementRow]
     warnings: list[str]
     skipped: list[str]
+    snapshot_unavailable: bool = False
 
 
 class Scenario(BaseModel):
@@ -127,6 +136,8 @@ class ChangeFolder(BaseModel):
     title: str
     epic: str | None
     archived: str | None
+    milestone: MilestoneLink | None = None
+    assignee: str | None = None
 
 
 class ChangeRow(ChangeFolder):
@@ -140,6 +151,7 @@ class ChangeList(BaseModel):
     changes: list[ChangeRow]
     error: str | None
     cause: Cause | None
+    snapshot_unavailable: bool = False
 
 
 class ChangeContent(ChangeFolder):

@@ -208,7 +208,7 @@ def create_app(
     )
     api.include_router(
         build_requirements_router(
-            settings, run_gin, clock, on_refresh, projects, mockup_grant_of(auth)
+            settings, snapshots, run_gin, clock, on_refresh, projects, mockup_grant_of(auth)
         )
     )
     api.include_router(

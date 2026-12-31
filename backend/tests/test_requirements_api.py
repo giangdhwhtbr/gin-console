@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from fake_bd import FakeBd
+from fake_export import bead, dep, write_export
 from fake_gin import FakeGin, req, trace
 from fake_git import FakeGit
 from fastapi.testclient import TestClient
@@ -167,3 +168,72 @@ def test_requirements_001_endpoint(tmp_path: Path) -> None:
     body = make(tmp_path, fake).get("/api/requirements", params={"project": "proj"}).json()
     assert body["requirements"][0]["beads"] is None
     assert body["warnings"] == ["beads: bd exited 1"] and body["layout"] == "sdd"
+
+
+# REQ-REQUIREMENTS-001, REQ-REQUIREMENTS-020
+def test_req_requirements_001_enriches_from_snapshot(tmp_path: Path) -> None:
+    proj = tmp_path / "proj"
+    write_export(
+        proj,
+        [
+            bead("m-1", issue_type="milestone", title="Release 1"),
+            bead(
+                "e-1",
+                issue_type="epic",
+                assignee="alice@example.com",
+                dependencies=[dep("e-1", "m-1", "parent-child")],
+            ),
+            bead(
+                "e-1.1",
+                assignee="bob@example.com",
+                status="in_progress",
+                dependencies=[dep("e-1.1", "e-1", "parent-child")],
+            ),
+        ],
+    )
+    fake = FakeGin(
+        {
+            "trace": trace(
+                req(
+                    "REQ-UI-010",
+                    changes=[{"change": "e-1-checkout", "epic": "e-1", "op": "added"}],
+                    beads=[{"id": "e-1.1", "title": "Subtask", "status": "in_progress"}],
+                ),
+                req("REQ-UI-011", state="removed"),
+            )
+        }
+    )
+    res = make(tmp_path, fake).get("/api/requirements", params={"project": "proj"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["snapshot_unavailable"] is False
+    live, removed = body["requirements"]
+    assert live["milestones"] == [{"id": "m-1", "title": "Release 1"}]
+    assert live["beads"][0]["assignee"] == "bob"
+    assert live["assignees"] == ["alice", "bob"]
+    assert removed["status"] is None
+    assert removed["milestones"] == []
+    assert removed["assignees"] == []
+
+
+# REQ-REQUIREMENTS-020
+def test_req_requirements_020_snapshot_missing_degrades_gracefully(tmp_path: Path) -> None:
+    fake = FakeGin(
+        {
+            "trace": trace(
+                req(
+                    "REQ-UI-010",
+                    changes=[{"change": "e-1-checkout", "epic": "e-1", "op": "added"}],
+                    beads=[{"id": "e-1.1", "title": "Subtask", "status": "open"}],
+                )
+            )
+        }
+    )
+    res = make(tmp_path, fake).get("/api/requirements", params={"project": "proj"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["snapshot_unavailable"] is True
+    row = body["requirements"][0]
+    assert row["milestones"] == []
+    assert row["assignees"] == []
+    assert row["beads"][0]["assignee"] is None

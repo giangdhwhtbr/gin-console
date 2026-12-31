@@ -6,7 +6,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from gin_console.auth.access import MockupGrant, ProjectsOf, via_grant
+from gin_console.beads.errors import BeadsError
 from gin_console.beads.service import KeyedCache
+from gin_console.beads.snapshot import Snapshot, SnapshotStore
 from gin_console.config import Settings
 from gin_console.requirements.files import (
     list_changes,
@@ -31,6 +33,7 @@ from gin_console.requirements.source import (
     load_reqs,
     load_trace,
 )
+from gin_console.requirements.traceability import change_traceability
 
 TTL = timedelta(seconds=60)
 # mockups run scripts of a project checkout: no console origin, calls, forms or frames, and
@@ -43,6 +46,7 @@ POLICY = (
 
 def build_router(
     settings: Settings,
+    snapshots: SnapshotStore,
     run: GinRunner,
     clock: Callable[[], datetime],
     on_refresh: list[Callable[[], None]],
@@ -61,6 +65,13 @@ def build_router(
             raise HTTPException(status_code=404)
         return entry.path
 
+    def snapshot_of(root: Path) -> Snapshot | None:
+        """The project's export snapshot; None when it cannot be read (REQ-REQUIREMENTS-020)."""
+        try:
+            return snapshots.get(root)
+        except (BeadsError, RecursionError):
+            return None
+
     def failure(exc: RequirementsError) -> JSONResponse:
         return JSONResponse(status_code=502, content={"error": str(exc), "cause": exc.cause})
 
@@ -70,9 +81,11 @@ def build_router(
     ) -> RequirementList | JSONResponse:
         cwd = project_dir(request, project)
         try:
-            return build_list(traces.get(str(project), lambda: load_trace(run, cwd)))
+            trace = traces.get(str(project), lambda: load_trace(run, cwd))
         except RequirementsError as exc:
             return failure(exc)
+        snap = snapshot_of(cwd)
+        return build_list(trace, snapshot=snap, snapshot_unavailable=snap is None)
 
     @router.get("/requirements/reqs/{project}/{req_id}", response_model=RequirementScenarios)
     def get_scenarios(
@@ -91,18 +104,30 @@ def build_router(
     def get_changes(request: Request, project: str | None = None) -> ChangeList:
         cwd = project_dir(request, project)
         folders = list_changes(cwd)
+        snap = snapshot_of(cwd)
         try:
             trace = traces.get(str(project), lambda: load_trace(run, cwd))
         except RequirementsError as exc:
-            return build_changes(folders, None, str(exc), exc.cause)
-        return build_changes(folders, trace, None, None)
+            return build_changes(
+                folders,
+                None,
+                str(exc),
+                exc.cause,
+                snapshot=snap,
+                snapshot_unavailable=snap is None,
+            )
+        return build_changes(
+            folders, trace, None, None, snapshot=snap, snapshot_unavailable=snap is None
+        )
 
     @router.get("/requirements/changes/{project}/{change}", response_model=ChangeContent)
     def get_change(request: Request, project: str, change: str) -> ChangeContent:
-        found = read_change(project_dir(request, project), change)
+        cwd = project_dir(request, project)
+        found = read_change(cwd, change)
         if found is None:
             raise HTTPException(status_code=404)
-        return found
+        milestone, assignee = change_traceability(found.epic, snapshot_of(cwd))
+        return found.model_copy(update={"milestone": milestone, "assignee": assignee})
 
     @router.get("/requirements/mockups", response_model=MockupList)
     def get_mockups(request: Request, project: str | None = None) -> MockupList:
