@@ -39,6 +39,9 @@ routing:
     general:
       preferred:
       - main_harness
+    qa:
+      preferred:
+      - main_harness
     review:
       preferred:
       - main_harness
