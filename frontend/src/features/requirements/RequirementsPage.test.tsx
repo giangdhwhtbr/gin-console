@@ -406,6 +406,7 @@ describe("RequirementsPage external origin and Changes navigation (REQ-REQUIREME
 
   it("REQ-REQUIREMENTS-021 remembers Changes list filters per project for ChangePage breadcrumb", async () => {
     serve({
+      "/api/requirements/changes": () => jsonResponse(changes(change({ milestone: { id: "m-1", title: "Release 1" } }))),
       "/api/requirements/changes/b/e1-login": () => jsonResponse(content),
     });
     open("/requirements/changes?project=a&milestone=m-1");

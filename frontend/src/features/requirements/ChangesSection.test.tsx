@@ -1,12 +1,17 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { formatDate } from "@/lib/dates";
 import type { ChangeList, ChangeRow } from "./api";
 import { RequirementsFailure } from "./api";
+import { NO_MILESTONE } from "./filters";
 import { signoff } from "./fixtures";
 import { ChangesSection } from "./ChangesSection";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/requirements/changes?project=a");
+});
 
 const row = (fields: Partial<ChangeRow> = {}): ChangeRow => ({
   folder: "my-change",
@@ -14,47 +19,116 @@ const row = (fields: Partial<ChangeRow> = {}): ChangeRow => ({
   title: "My change",
   epic: "gin-console-abc",
   archived: null,
+  milestone: { id: "m-1", title: "Release 1" },
+  assignee: "alice",
   signoff: signoff({ state: "current", actor: "ba", at: "2026-10-05T09:30:00" }),
   added: 3,
   modified: 1,
   removed: 0,
   ...fields,
 });
-const show = (data: ChangeList, legacy = false) => render(<ChangesSection project="a" legacy={legacy} list={{ status: "ok", data }} retry={() => undefined} />);
-const listOf = (...changes: ChangeRow[]): ChangeList => ({ changes, error: null, cause: null });
+const show = (data: ChangeList, legacy = false, url = "/requirements/changes?project=a") => {
+  window.history.replaceState(null, "", url);
+  return render(<ChangesSection project="a" legacy={legacy} list={{ status: "ok", data }} retry={() => undefined} />);
+};
+const listOf = (...changes: ChangeRow[]): ChangeList => ({ changes, error: null, cause: null, snapshot_unavailable: false });
 
 describe("ChangesSection", () => {
-  it("REQ-REQUIREMENTS-016 signed off: title, epic, person and time, counts", () => {
+  it("REQ-REQUIREMENTS-016 signed off: Open pill, title, milestone, epic, assignee, sign-off badge with person/time, and diff pills", () => {
     show(listOf(row()));
     expect(screen.getByRole("heading", { name: "Open" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "My change" })).toHaveAttribute("href", "/requirements/changes/my-change?project=a");
+    expect(screen.getByRole("link", { name: "Release 1" })).toHaveAttribute("href", "/milestones/a/m-1");
     expect(screen.getByRole("link", { name: "gin-console-abc" })).toHaveAttribute("href", "/beads/a/gin-console-abc");
-    expect(screen.getByText(/ba, 5 Oct, 09:30/)).toBeTruthy();
-    expect(screen.getByText("3 added, 1 modified, 0 removed")).toBeTruthy();
+    const openSection = screen.getByRole("heading", { name: "Open" }).closest("section");
+    if (openSection === null) throw new Error("no open section");
+    expect(within(openSection).getByText("Open", { selector: "span" })).toBeTruthy();
+    expect(within(openSection).getByText("alice")).toBeTruthy();
+    expect(within(openSection).getByText("Current")).toBeTruthy();
+    expect(within(openSection).getByText(/ba, 5 Oct, 09:30/)).toBeTruthy();
+    expect(within(openSection).getByLabelText("3 added, 1 modified, 0 removed")).toBeTruthy();
+    expect(within(openSection).getByText("+3")).toBeTruthy();
+    expect(within(openSection).getByText("~1")).toBeTruthy();
+    expect(within(openSection).getByText("-0")).toBeTruthy();
+    expect(screen.getByText("Showing 1 of 1 changes")).toBeTruthy();
   });
 
-  it("REQ-REQUIREMENTS-016 open before archived, each in its own list", () => {
+  it("REQ-REQUIREMENTS-016 open before archived, each in its own list with archived status pill and summary counts", () => {
     show(listOf(row({ folder: "old", title: "Old one", archived: "2026-09-01" }), row()));
     const open = screen.getByRole("heading", { name: "Open" }).closest("section");
     const archived = screen.getByRole("heading", { name: "Archived" }).closest("section");
     if (open === null || archived === null) throw new Error("no sections");
     expect(within(open).getByText("My change")).toBeTruthy();
     expect(within(archived).getByText("Old one")).toBeTruthy();
+    expect(within(archived).getByText(`Archived ${formatDate("2026-09-01")}`)).toBeTruthy();
     expect(open.compareDocumentPosition(archived) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("REQ-REQUIREMENTS-016 waived and none sign-offs read in words", () => {
+  it("REQ-REQUIREMENTS-016 waived and none sign-offs render SignoffBadge labels", () => {
     show(listOf(row({ signoff: signoff({ state: "waived" }) }), row({ folder: "b", title: "B", signoff: signoff({ state: "none" }) })));
-    expect(screen.getByText("Sign-off: Waived")).toBeTruthy();
-    expect(screen.getByText("Sign-off: None")).toBeTruthy();
+    const open = screen.getByRole("heading", { name: "Open" }).closest("section");
+    if (open === null) throw new Error("no open section");
+    expect(within(open).getByText("Waived")).toBeTruthy();
+    expect(within(open).getByText("None")).toBeTruthy();
   });
 
   it("REQ-REQUIREMENTS-016 trace failed: changes listed, sign-offs Unknown, error shown", () => {
     show({ changes: [row({ signoff: null, added: null, modified: null, removed: null, epic: null })], error: "trace failed", cause: null });
     expect(screen.getByText("trace failed")).toBeTruthy();
     expect(screen.getByRole("link", { name: "My change" })).toBeTruthy();
-    expect(screen.getByText("Sign-off: Unknown")).toBeTruthy();
-    expect(screen.getByText("Counts unknown")).toBeTruthy();
+    const open = screen.getByRole("heading", { name: "Open" }).closest("section");
+    if (open === null) throw new Error("no open section");
+    expect(within(open).getByText("Unknown")).toBeTruthy();
+    expect(within(open).getByText("Counts unknown")).toBeTruthy();
+  });
+
+  it("REQ-REQUIREMENTS-016 filters changes by milestone, NO_MILESTONE, assignee, signoff, and q in URL and clears filters", async () => {
+    const user = userEvent.setup();
+    const data = listOf(
+      row({ folder: "c-1", title: "Checkout", epic: "e-1", milestone: { id: "m-1", title: "Release 1" }, assignee: "alice", signoff: signoff({ state: "current", actor: "ba" }) }),
+      row({ folder: "c-2", title: "Billing", epic: "e-2", archived: "2026-09-01", milestone: null, assignee: "bob", signoff: signoff({ state: "waived" }) }),
+    );
+    show(data);
+    expect(screen.getByText("Showing 2 of 2 changes")).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText("Milestone"), "m-1");
+    expect(window.location.search).toContain("milestone=m-1");
+    expect(screen.getByText("Showing 1 of 2 changes")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Checkout" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Billing" })).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText("Milestone"), NO_MILESTONE);
+    expect(window.location.search).toContain(`milestone=${NO_MILESTONE}`);
+    expect(screen.getByRole("link", { name: "Billing" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Checkout" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText("Showing 2 of 2 changes")).toBeTruthy();
+
+    await user.selectOptions(screen.getByLabelText("Assignee"), "bob");
+    expect(window.location.search).toContain("assignee=bob");
+    expect(screen.getByRole("link", { name: "Billing" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Checkout" })).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText("Sign-off"), "current");
+    expect(window.location.search).toContain("signoff=current");
+    expect(screen.getByText("No changes match")).toBeTruthy();
+
+    await user.click(screen.getAllByRole("button", { name: "Clear filters" })[0]);
+    expect(screen.getByText("Showing 2 of 2 changes")).toBeTruthy();
+
+    await user.type(screen.getByLabelText("Search"), "e-1");
+    expect(window.location.search).toContain("q=e-1");
+    expect(screen.getByRole("link", { name: "Checkout" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Billing" })).toBeNull();
+  });
+
+  it("REQ-REQUIREMENTS-016 shows non-blocking snapshot_unavailable notice while keeping changes listed and hiding No milestone", () => {
+    show({ changes: [row({ milestone: null, assignee: null })], error: null, cause: null, snapshot_unavailable: true });
+    expect(screen.getByText("Milestone and assignee links are currently unavailable.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "My change" })).toBeTruthy();
+    const milestoneSelect = screen.getByLabelText("Milestone");
+    expect(within(milestoneSelect).queryByRole("option", { name: "No milestone" })).toBeNull();
   });
 
   it("REQ-REQUIREMENTS-019 empty", () => {
@@ -104,6 +178,8 @@ describe("ChangesSection", () => {
 
   it("REQ-REQUIREMENTS-016 a change without an epic shows no epic link", () => {
     show(listOf(row({ epic: null })));
-    expect(screen.queryByText(/Epic:/)).toBeNull();
+    const open = screen.getByRole("heading", { name: "Open" }).closest("section");
+    if (open === null) throw new Error("no open section");
+    expect(within(open).queryByText("Epic")).toBeNull();
   });
 });

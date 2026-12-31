@@ -156,4 +156,25 @@ describe("MockupsSection", () => {
     show(two, "/requirements/mockups?project=a&mockup=api/2026-11-22");
     expect(screen.getByTitle(`api ${formatDate("2026-11-22")} mockup/index.html`)).toHaveAttribute("src", "/api/requirements/mockups/a/g/g2/files/api/2026-11-22/mockup/index.html");
   });
+
+  it("REQ-REQUIREMENTS-018 renders two-column split layout with active highlight, REQ count badge, and preview REQ pills", () => {
+    show([mockup({ requirements: ["REQ-UI-001", "REQ-UI-002"] }), mockup({ date: "2026-11-01", requirements: [] })], "/requirements/mockups?project=a&mockup=ui/2026-11-22");
+    const activeLink = screen.getByRole("link", { name: `ui ${formatDate("2026-11-22")}` });
+    const activeItem = activeLink.closest("li");
+    if (activeItem === null) throw new Error("no active item");
+    expect(activeItem.className).toContain("border-identity");
+    expect(within(activeItem).getByText("2 reqs")).toBeTruthy();
+
+    const preview = screen.getByRole("region", { name: `ui ${formatDate("2026-11-22")}` });
+    expect(within(preview).getByText(`Confirmed ${formatDate("2026-11-23T10:00:00")} by ba`)).toBeTruthy();
+    expect(within(preview).getByRole("link", { name: "REQ-UI-001" })).toHaveAttribute("href", "/requirements/matrix?project=a&req=REQ-UI-001");
+    expect(within(preview).getByRole("link", { name: "REQ-UI-002" })).toHaveAttribute("href", "/requirements/matrix?project=a&req=REQ-UI-002");
+    expect(within(preview).getByRole("link", { name: "Open in a new tab" })).toBeTruthy();
+  });
+
+  it("REQ-REQUIREMENTS-018 shows empty-selection prompt beside selector when nothing is picked", () => {
+    show([mockup()]);
+    expect(screen.getByText(/Select a mockup/i)).toBeTruthy();
+    expect(document.querySelector("iframe")).toBeNull();
+  });
 });
